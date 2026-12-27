@@ -371,65 +371,33 @@ function startOnlineBoard(players) {
         return;
     }
 
-    startgame(4);
-
-    activeColors = players.map(p => p.color);
-    totalPlayers = activeColors.length;
     currentPlayer = 0;
+    diceNumber = 0;
+    sixCount = 0;
+    pendingRoll = false;
+    isMoving = false;
+
     gameMode = "online";
+    totalPlayers = players.length;
+    activeColors = players.map(p => p.color);
+
+    playerTokens = {
+        red: [-1,-1,-1,-1],
+        green: [-1,-1,-1,-1],
+        yellow: [-1,-1,-1,-1],
+        blue: [-1,-1,-1,-1]
+    };
+
+    document.getElementById("ludomenu").style.display = "none";
+    document.getElementById("ludoboard").style.display = "block";
+    document.getElementById("dice").innerHTML = "0";
 
     document.getElementById("status").innerHTML =
-        "ONLINE GAME STARTED - RED PLAYER TURN";
+        "ONLINE GAME STARTED";
 
     createBoard();
+    showTurn();
 }
-
-async function connectOnlineRoom(roomCode) {
-    return new Promise(function(resolve, reject) {
-
-        onlineChannel = supabaseClient
-            .channel("yug-room-" + roomCode);
-
-        onlineChannel.on(
-            "broadcast",
-            { event: "start" },
-            function(message) {
-                if (message.payload && message.payload.players) {
-                    startOnlineBoard(message.payload.players);
-                }
-            }
-        );
-
-        onlineChannel.on(
-            "broadcast",
-            { event: "game_state" },
-            function(message) {
-                var state = message.payload;
-                if (!state) return;
-
-                playerTokens = state.playerTokens;
-                currentPlayer = state.currentPlayer;
-                diceNumber = state.diceNumber;
-                sixCount = state.sixCount;
-                pendingRoll = state.pendingRoll;
-
-                createBoard();
-            }
-        );
-
-        onlineChannel.subscribe(function(status) {
-            if (status === "SUBSCRIBED") {
-                resolve(onlineChannel);
-            }
-
-            if (status === "CHANNEL_ERROR" ||
-                status === "TIMED_OUT") {
-                reject(new Error("Room connection failed"));
-            }
-        });
-    });
-}
-
 async function quickPlay() {
     alert("Quick Play ke liye Create Room use karo.");
     await createRoom();
