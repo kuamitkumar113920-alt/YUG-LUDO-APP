@@ -1107,75 +1107,82 @@ function showWinner(color) {
     var board = document.getElementById("board");
     board.innerHTML = "";
 
-    var homeClasses = {
-        red: "red-home",
-        green: "green-home",
-        yellow: "yellow-home",
-        blue: "blue-home"
+    var starColors = {
+        "6,1": "red",
+        "2,6": "red",
+        "1,8": "green",
+        "6,12": "green",
+        "8,13": "blue",
+        "12,8": "blue",
+        "13,6": "yellow",
+        "8,2": "yellow"
     };
 
     for (var row = 0; row < 15; row++) {
         for (var col = 0; col < 15; col++) {
+
             var cell = document.createElement("div");
             cell.className = "cell";
             cell.dataset.row = row;
             cell.dataset.col = col;
 
-            if (row < 6 && col < 6) cell.classList.add("red-home");
-            else if (row < 6 && col > 8) cell.classList.add("green-home");
-            else if (row > 8 && col < 6) cell.classList.add("yellow-home");
-            else if (row > 8 && col > 8) cell.classList.add("blue-home");
-            else cell.classList.add("path");
+            if (row < 6 && col < 6) {
+                cell.classList.add("red-home");
+            } else if (row < 6 && col > 8) {
+                cell.classList.add("green-home");
+            } else if (row > 8 && col < 6) {
+                cell.classList.add("yellow-home");
+            } else if (row > 8 && col > 8) {
+                cell.classList.add("blue-home");
+            } else {
+                cell.classList.add("path");
+            }
 
-            if (row >= 6 && row <= 8 && col >= 6 && col <= 8) {
+            if (row >= 6 && row <= 8 &&
+                col >= 6 && col <= 8) {
                 cell.classList.add("center-home");
                 cell.innerHTML = "★";
             }
 
-          var starColors = {
-    "6,1": "red",
-    "2,6": "red",
-    "1,8": "green",
-    "6,12": "green",
-    "8,13": "blue",
-    "12,8": "blue",
-    "13,6": "yellow",
-    "8,2": "yellow"
-};
+            var cellKey = row + "," + col;
 
-var cellKey = row + "," + col;
+            if (starColors[cellKey]) {
+                cell.innerHTML = "★";
+                cell.style.color = starColors[cellKey];
+                cell.style.fontSize = "20px";
+                cell.style.fontWeight = "bold";
+            }
 
-if (starColors[cellKey]) {
-    cell.innerHTML = "★";
-    cell.style.color = starColors[cellKey];
-    cell.style.fontSize = "20px";
-    cell.style.fontWeight = "bold";
-}
-             var laneColors = ["red", "green", "yellow", "blue"];
+            var laneColors = ["red", "green", "yellow", "blue"];
 
-               for (var laneColor of laneColors) {
-              for (var lanePos of homeLanes[laneColor]) {
-              if (lanePos[0] == row && lanePos[1] == col) {
-               cell.classList.add(laneColor + "-path");
-              }
-          }
-     }
+            for (var laneColor of laneColors) {
+                for (var lanePos of homeLanes[laneColor]) {
+                    if (lanePos[0] == row && lanePos[1] == col) {
+                        cell.classList.add(laneColor + "-path");
+                    }
+                }
+            }
+
             for (var color of activeColors) {
                 for (var i = 0; i < 4; i++) {
+
                     var pos = playerTokens[color][i];
                     var coords = null;
 
-                   if (pos == -1) {
-    coords = homes[color][i];
-} else if (pos < 51) {
-    coords = allPaths[color][pos];
-} else if (pos < 57) {
-    coords = homeLanes[color][pos - 51];
-} else {
-    coords = [7,7];
-}
+                    if (pos == -1) {
+                        coords = homes[color][i];
+                    } else if (pos < 51) {
+                        coords = allPaths[color][pos];
+                    } else if (pos < 57) {
+                        coords = homeLanes[color][pos - 51];
+                    } else {
+                        coords = [7, 7];
+                    }
+
                     if (coords[0] == row && coords[1] == col) {
+
                         var token = document.createElement("div");
+
                         token.className = "token " + color + "-token";
                         token.style.width = "15px";
                         token.style.height = "15px";
@@ -1183,25 +1190,22 @@ if (starColors[cellKey]) {
                         token.style.borderRadius = "50%";
                         token.style.cursor = "pointer";
 
-                        if (pendingRoll && color == activeColors[currentPlayer]) {
+                        if (pendingRoll &&
+                            color == activeColors[currentPlayer]) {
                             token.style.outline = "3px solid black";
                         }
 
-                    token.onclick = (function(c, n) {
-    return function() {
-        if (gameMode === "online" &&
-            (c !== myOnlineColor || c !== activeColors[currentPlayer])) {
-            return;
-        }
+                        token.onclick = (function(c, n) {
+                            return function() {
 
-        if (pendingRoll && c === activeColors[currentPlayer]) {
-            moveSelected(n);
-        }
-    };
-})(color, i);
+                                if (gameMode === "online" &&
+                                    (c !== myOnlineColor ||
+                                     c !== activeColors[currentPlayer])) {
+                                    return;
+                                }
 
-cell.appendChild(token);
-                                if (pendingRoll && c == activeColors[currentPlayer]) {
+                                if (pendingRoll &&
+                                    c === activeColors[currentPlayer]) {
                                     moveSelected(n);
                                 }
                             };
