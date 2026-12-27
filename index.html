@@ -364,6 +364,7 @@ function onlinegame() {
 
 var onlineChannel = null;
 var onlineRoomCode = "";
+var myOnlineColor = null;
 
 function startOnlineBoard(players) {
     if (!players || players.length < 2) {
@@ -398,6 +399,56 @@ function startOnlineBoard(players) {
     createBoard();
     showTurn();
 }
+async function connectOnlineRoom(roomCode) {
+    return new Promise(function(resolve, reject) {
+
+        onlineChannel = supabaseClient.channel(
+            "yug-room-" + roomCode
+        );
+
+        onlineChannel.on(
+            "broadcast",
+            { event: "start" },
+            function(message) {
+                if (message.payload && message.payload.players) {
+                    startOnlineBoard(message.payload.players);
+                }
+            }
+        );
+
+        onlineChannel.on(
+            "broadcast",
+            { event: "game_state" },
+            function(message) {
+                var state = message.payload;
+                if (!state) return;
+
+                playerTokens = state.playerTokens;
+                currentPlayer = state.currentPlayer;
+                diceNumber = state.diceNumber;
+                sixCount = state.sixCount;
+                pendingRoll = state.pendingRoll;
+
+                createBoard();
+                showTurn();
+
+                document.getElementById("dice").innerHTML =
+                    diceNumber;
+            }
+        );
+
+        onlineChannel.subscribe(function(status) {
+            if (status === "SUBSCRIBED") {
+                resolve(onlineChannel);
+            }
+
+            if (status === "CHANNEL_ERROR" ||
+                status === "TIMED_OUT") {
+                reject(new Error("Room connection failed"));
+            }
+        });
+    });
+}
 async function quickPlay() {
     alert("Quick Play ke liye Create Room use karo.");
     await createRoom();
@@ -420,7 +471,7 @@ async function createRoom() {
         .insert([{
             room_code: roomCode,
             status: "waiting",
-            max_players: 4
+            max_players: 2
         }])
         .select()
         .single();
@@ -445,6 +496,7 @@ async function createRoom() {
     }
 
     try {
+        myOnlineColor = "red";
         await connectOnlineRoom(roomCode);
 
         onlineRoomCode = roomCode;
@@ -487,8 +539,9 @@ async function joinRoom() {
     var { data: players, error: playerError } =
         await supabaseClient
             .from("game_players")
-            .select("*")
-            .eq("game_id", game.id);
+.select("*")
+.eq("game_id", game.id)
+.order("position", { ascending: true });
 
     if (playerError) {
         alert(playerError.message);
@@ -502,15 +555,15 @@ async function joinRoom() {
 
     var colors = ["red", "green", "yellow", "blue"];
     var color = colors[players.length];
-
-    var { error: joinError } = await supabaseClient
-        .from("game_players")
-        .insert([{
-            game_id: game.id,
-            username: username,
-            color: color,
-            position: players.length
-        }]);
+    myOnlineColor = color;
+   var { error: joinError } = await supabaseClient
+    .from("game_players")
+    .insert([{
+        game_id: game.id,
+        username: username,
+        color: color,
+        position: players.length
+    }]);
 
     if (joinError) {
         alert("Join Error: " + joinError.message);
@@ -520,9 +573,9 @@ async function joinRoom() {
     var { data: updatedPlayers, error: fetchError } =
         await supabaseClient
             .from("game_players")
-            .select("*")
-            .eq("game_id", game.id);
-
+.select("*")
+.eq("game_id", game.id)
+.order("position", { ascending: true });
     if (fetchError) {
         alert(fetchError.message);
         return;
@@ -741,6 +794,11 @@ function showTurn() {
 }
 
 function rollDice() {
+if (gameMode === "online" &&
+    activeColors[currentPlayer] !== myOnlineColor) {
+    alert("Dusre player ki turn hai!");
+    return;
+}
     if (pendingRoll || isMoving) return;
 
     diceNumber = Math.ceil(Math.random() * 6);
@@ -847,6 +905,10 @@ function tokenSound() {
 }
 
 function moveSelected(index) {
+if (gameMode === "online" &&
+    activeColors[currentPlayer] !== myOnlineColor) {
+    return;
+}
     if (!pendingRoll) return;
 
     var color = activeColors[currentPlayer];
@@ -1125,8 +1187,20 @@ if (starColors[cellKey]) {
                             token.style.outline = "3px solid black";
                         }
 
-                        token.onclick = (function(c, n) {
-                            return function() {
+                    token.onclick = (function(c, n) {
+    return function() {
+        if (gameMode === "online" &&
+            (c !== myOnlineColor || c !== activeColors[currentPlayer])) {
+            return;
+        }
+
+        if (pendingRoll && c === activeColors[currentPlayer]) {
+            moveSelected(n);
+        }
+    };
+})(color, i);
+
+cell.appendChild(token);
                                 if (pendingRoll && c == activeColors[currentPlayer]) {
                                     moveSelected(n);
                                 }
