@@ -972,17 +972,30 @@ function tokenSound() {
 }
 
 function moveSelected(index) {
-if (gameMode === "online" &&
-    activeColors[currentPlayer] !== myOnlineColor) {
-    return;
-}
+    if (gameMode === "online" &&
+        activeColors[currentPlayer] !== myOnlineColor) {
+        return;
+    }
+
     if (!pendingRoll) return;
 
     var color = activeColors[currentPlayer];
     var position = playerTokens[color][index];
 
     if (position == -1 && diceNumber != 6) return;
-    if (position >= 0 && position + diceNumber > 57) return;
+
+    // Arrow ke baad home lane mein jane ke steps
+    var remaining;
+
+    if (position == -1) {
+        remaining = 1;
+    } else if (position <= 50) {
+        remaining = (50 - position) + 6;
+    } else {
+        remaining = 57 - position;
+    }
+
+    if (diceNumber > remaining) return;
 
     pendingRoll = false;
     isMoving = true;
@@ -995,7 +1008,13 @@ if (gameMode === "online" &&
             if (position == -1) {
                 playerTokens[color][index] = 0;
             } else {
-                playerTokens[color][index] = position + moved + 1;
+                var current = playerTokens[color][index];
+
+                if (current == 50) {
+                    playerTokens[color][index] = 52;
+                } else {
+                    playerTokens[color][index] = current + 1;
+                }
             }
 
             tokenSound();
@@ -1021,7 +1040,7 @@ if (gameMode === "online" &&
             return;
         }
 
-        var reachedHome = newPosition ==57;
+        var reachedHome = newPosition == 57;
 
         if (diceNumber == 6 || reachedHome) {
             document.getElementById("status").innerHTML =
@@ -1041,6 +1060,7 @@ if (gameMode === "online" &&
     }
 
     animateMove();
+}
 }function captureTokens(color, position) {
     var coordinate = allPaths[color][position];
     var key = coordinate[0] + "," + coordinate[1];
