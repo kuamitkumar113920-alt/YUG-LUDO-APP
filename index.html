@@ -241,7 +241,7 @@ padding:12px;">Logout</button>
 
 <button onclick="rollDice()">🎲 Roll Dice</button>
 
-<h2 id="dice" style="text-align:center;">0</h2>
+<h2 id="dice" onclick="rollDice()" style="text-align:center; cursor:pointer;">🎲</h2>
 
 </div><div id="registerform"
 style="display:none;">
@@ -402,49 +402,80 @@ function startOnlineBoard(players) {
 async function connectOnlineRoom(roomCode) {
     return new Promise(function(resolve, reject) {
 
-        onlineChannel = supabaseClient.channel(
-            "yug-room-" + roomCode
+        if (onlineChannel) {
+            supabaseClient.removeChannel(onlineChannel);
+            onlineChannel = null;
+        }
+
+        var channel = supabaseClient.channel(
+            "yug-room-" + roomCode,
+            {
+                config: {
+                    broadcast: {
+                        self: false
+                    }
+                }
+            }
         );
 
-        onlineChannel.on(
+        onlineChannel = channel;
+
+        channel.on(
             "broadcast",
             { event: "start" },
             function(message) {
-                if (message.payload && message.payload.players) {
+                if (
+                    message.payload &&
+                    message.payload.players &&
+                    gameMode !== "online"
+                ) {
                     startOnlineBoard(message.payload.players);
                 }
             }
         );
 
-        onlineChannel.on(
+        channel.on(
             "broadcast",
             { event: "game_state" },
             function(message) {
                 var state = message.payload;
-                if (!state) return;
+                if (!state || gameMode !== "online") return;
 
-                playerTokens = state.playerTokens;
+                if (!state.playerTokens) return;
+
+                playerTokens = JSON.parse(
+                    JSON.stringify(state.playerTokens)
+                );
+
                 currentPlayer = state.currentPlayer;
                 diceNumber = state.diceNumber;
                 sixCount = state.sixCount;
                 pendingRoll = state.pendingRoll;
+                isMoving = false;
 
                 createBoard();
                 showTurn();
 
-                document.getElementById("dice").innerHTML =
-                    diceNumber;
+                var dice = document.getElementById("dice");
+                if (dice) {
+                    dice.innerHTML = diceNumber || "🎲";
+                }
             }
         );
 
-        onlineChannel.subscribe(function(status) {
+        channel.subscribe(function(status) {
             if (status === "SUBSCRIBED") {
-                resolve(onlineChannel);
+                resolve(channel);
             }
 
-            if (status === "CHANNEL_ERROR" ||
-                status === "TIMED_OUT") {
-                reject(new Error("Room connection failed"));
+            if (
+                status === "CHANNEL_ERROR" ||
+                status === "TIMED_OUT" ||
+                status === "CLOSED"
+            ) {
+                reject(new Error(
+                    "Room connection failed: " + status
+                ));
             }
         });
     });
@@ -455,10 +486,13 @@ async function quickPlay() {
 }
 
 async function createRoom() {
+    if (!supabaseClient) {
+        alert("Supabase connection nahi hai.");
+        return;
+    }
+
     var username = prompt("Apna Player Name Likho:");
-
     if (!username || !username.trim()) return;
-
     username = username.trim();
 
     var roomCode = Math.random()
@@ -466,40 +500,40 @@ async function createRoom() {
         .substring(2, 8)
         .toUpperCase();
 
-    var { data: game, error } = await supabaseClient
-        .from("games")
-        .insert([{
-            room_code: roomCode,
-            status: "waiting",
-            max_players: 2
-        }])
-        .select()
-        .single();
-
-    if (error) {
-        alert("Room Error: " + error.message);
-        return;
-    }
-
-    var { error: playerError } = await supabaseClient
-        .from("game_players")
-        .insert([{
-            game_id: game.id,
-            username: username,
-            color: "red",
-            position: 0
-        }]);
-
-    if (playerError) {
-        alert("Player Error: " + playerError.message);
-        return;
-    }
-
     try {
-        myOnlineColor = "red";
-        await connectOnlineRoom(roomCode);
+        var { data: game, error } = await supabaseClient
+            .from("games")
+            .insert([{
+                room_code: roomCode,
+                status: "waiting",
+                max_players: 2
+            }])
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        var { error: playerError } = await supabaseClient
+            .from("game_players")
+            .insert([{
+                game_id: game.id,
+                username: username,
+                color: "red",
+                position: 0
+            }]);
+
+        if (playerError) {
+            await supabaseClient
+                .from("games")
+                .delete()
+                .eq("id", game.id);
+            throw playerError;
+        }
 
         onlineRoomCode = roomCode;
+        myOnlineColor = "red";
+
+        await connectOnlineRoom(roomCode);
 
         alert(
             "ROOM CREATED!\n\n" +
@@ -508,83 +542,85 @@ async function createRoom() {
         );
 
     } catch (error) {
-        alert(error.message);
+        onlineRoomCode = "";
+        myOnlineColor = null;
+        alert("Room Error: " + error.message);
     }
 }
-
 async function joinRoom() {
-    var roomCode = prompt("Enter Room Code:");
+    if (!supabaseClient) {
+        alert("Supabase connection nahi hai.");
+        return;
+    }
 
-    if (!roomCode) return;
+    var roomCode = prompt("Enter Room Code:");
+    if (!roomCode || !roomCode.trim()) return;
 
     roomCode = roomCode.trim().toUpperCase();
 
     var username = prompt("Apna Player Name Likho:");
-
     if (!username || !username.trim()) return;
 
     username = username.trim();
 
-    var { data: game, error } = await supabaseClient
-        .from("games")
-        .select("*")
-        .eq("room_code", roomCode)
-        .single();
-
-    if (error || !game) {
-        alert("Room nahi mila!");
-        return;
-    }
-
-    var { data: players, error: playerError } =
-        await supabaseClient
-            .from("game_players")
-.select("*")
-.eq("game_id", game.id)
-.order("position", { ascending: true });
-
-    if (playerError) {
-        alert(playerError.message);
-        return;
-    }
-
-    if (players.length >= game.max_players) {
-        alert("Room full hai!");
-        return;
-    }
-
-    var colors = ["red", "green", "yellow", "blue"];
-    var color = colors[players.length];
-    myOnlineColor = color;
-   var { error: joinError } = await supabaseClient
-    .from("game_players")
-    .insert([{
-        game_id: game.id,
-        username: username,
-        color: color,
-        position: players.length
-    }]);
-
-    if (joinError) {
-        alert("Join Error: " + joinError.message);
-        return;
-    }
-
-    var { data: updatedPlayers, error: fetchError } =
-        await supabaseClient
-            .from("game_players")
-.select("*")
-.eq("game_id", game.id)
-.order("position", { ascending: true });
-    if (fetchError) {
-        alert(fetchError.message);
-        return;
-    }
-
     try {
-        await connectOnlineRoom(roomCode);
+        var { data: game, error } = await supabaseClient
+            .from("games")
+            .select("*")
+            .eq("room_code", roomCode)
+            .single();
+
+        if (error || !game) {
+            throw new Error("Room nahi mila!");
+        }
+
+        if (game.status !== "waiting") {
+            throw new Error("Ye room ab waiting mein nahi hai.");
+        }
+
+        var { data: players, error: playerError } =
+            await supabaseClient
+                .from("game_players")
+                .select("*")
+                .eq("game_id", game.id)
+                .order("position", { ascending: true });
+
+        if (playerError) throw playerError;
+
+        if (players.length >= game.max_players) {
+            throw new Error("Room full hai!");
+        }
+
+        if (players.length !== 1) {
+            throw new Error("Room mein host player nahi mila.");
+        }
+
+        var color = "yellow";
 
         onlineRoomCode = roomCode;
+        myOnlineColor = color;
+
+        await connectOnlineRoom(roomCode);
+
+        var { error: joinError } = await supabaseClient
+            .from("game_players")
+            .insert([{
+                game_id: game.id,
+                username: username,
+                color: color,
+                position: 1
+            }]);
+
+        if (joinError) throw joinError;
+
+        var { data: updatedPlayers, error: fetchError } =
+            await supabaseClient
+                .from("game_players")
+                .select("*")
+                .eq("game_id", game.id)
+                .order("position", { ascending: true });
+
+        if (fetchError) throw fetchError;
 
         await onlineChannel.send({
             type: "broadcast",
@@ -597,32 +633,9 @@ async function joinRoom() {
         startOnlineBoard(updatedPlayers);
 
     } catch (error) {
-        alert(error.message);
+        alert("Join Error: " + error.message);
     }
-}// GAME SETTINGS
-
-var diceNumber = 0;
-var soundEnabled = true;
-var gameRecorded = false;
-
-function getStats() {
-    var name = localStorage.getItem("yugname") || "Player";
-    var key = "yugstats_" + name;
-
-    var stats = JSON.parse(localStorage.getItem(key) || "null");
-
-    if (!stats) {
-        stats = {
-            played: 0,
-            wins: 0,
-            losses: 0,
-            history: []
-        };
-    }
-
-    return { key: key, stats: stats };
 }
-
 function saveGameResult(winner) {
     if (gameRecorded) return;
     gameRecorded = true;
@@ -686,7 +699,32 @@ function showLeaderboard() {
 
     document.getElementById("statsPanel").style.display = "block";
 }
+function getStats() {
+    var username = localStorage.getItem("yugname") || "Player";
+    var key = "yugstats_" + username;
+    var stats = {
+        played: 0,
+        wins: 0,
+        losses: 0,
+        history: []
+    };
 
+    try {
+        var saved = JSON.parse(localStorage.getItem(key));
+
+        if (saved) {
+            stats.played = saved.played || 0;
+            stats.wins = saved.wins || 0;
+            stats.losses = saved.losses || 0;
+            stats.history = Array.isArray(saved.history)
+                ? saved.history : [];
+        }
+    } catch (error) {
+        console.log("Stats Error:", error);
+    }
+
+    return { key: key, stats: stats };
+}
 function closeStats() {
     document.getElementById("statsPanel").style.display = "none";
 }
@@ -704,6 +742,9 @@ var activeColors = ["red", "green", "yellow", "blue"];
 var pendingRoll = false;
 var isMoving = false;
 var sixCount = 0;
+var soundEnabled = true;
+var diceNumber = 0;
+var gameRecorded = false;
 
 var playerTokens = {
     red: [-1, -1, -1, -1],
@@ -735,10 +776,10 @@ var redPath = [
 ];
 
 var allPaths = {
-    red: redPath.slice(0,51),
-    green: redPath.slice(0,51).map(([r,c]) => [c,14-r]),
-    blue: redPath.slice(0,51).map(([r,c]) => [14-r,14-c]),
-    yellow: redPath.slice(0,51).map(([r,c]) => [14-c,r])
+    red: redPath.slice(),
+    green: redPath.slice().map(([r,c]) => [c,14-r]),
+    blue: redPath.slice().map(([r,c]) => [14-r,14-c]),
+    yellow: redPath.slice().map(([r,c]) => [14-c,r])
 };
 var homeLanes = {
     red: [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
@@ -834,7 +875,7 @@ if (gameMode === "online" &&
 
         if (p == -1 && diceNumber == 6) {
             possible.push(i);
-        } else if (p >= 0 && p < 57 && p + diceNumber <= 56) {
+        } else if (p >= 0 && p < 57 && p + diceNumber <= 57) {
             possible.push(i);
         }
     }
@@ -859,49 +900,75 @@ if (gameMode === "online" &&
     }
 }
 async function syncOnlineGame() {
-    if (gameMode !== "online" || !onlineChannel) return;
+    if (
+        gameMode !== "online" ||
+        !onlineChannel ||
+        !onlineRoomCode
+    ) return;
 
-    await onlineChannel.send({
-        type: "broadcast",
-        event: "game_state",
-        payload: {
-            playerTokens: JSON.parse(JSON.stringify(playerTokens)),
-            currentPlayer: currentPlayer,
-            diceNumber: diceNumber,
-            sixCount: sixCount,
-            pendingRoll: pendingRoll
-        }
-    });
+    try {
+        await onlineChannel.send({
+            type: "broadcast",
+            event: "game_state",
+            payload: {
+                playerTokens: JSON.parse(
+                    JSON.stringify(playerTokens)
+                ),
+                currentPlayer: currentPlayer,
+                diceNumber: diceNumber,
+                sixCount: sixCount,
+                pendingRoll: pendingRoll
+            }
+        });
+    } catch (error) {
+        console.error("Online Sync Error:", error);
+    }
 }
 function diceSound() {
-   if (!soundEnabled) return;
-    var audio = new (window.AudioContext || window.webkitAudioContext)();
-    var oscillator = audio.createOscillator();
-    var gain = audio.createGain();
+    if (!soundEnabled) return;
 
-    oscillator.frequency.value = 400;
-    gain.gain.value = 0.1;
+    try {
+        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
 
-    oscillator.connect(gain);
-    gain.connect(audio.destination);
+        var audio = new AudioCtx();
+        var oscillator = audio.createOscillator();
+        var gain = audio.createGain();
 
-    oscillator.start();
-    oscillator.stop(audio.currentTime + 0.15);
+        oscillator.frequency.value = 400;
+        gain.gain.value = 0.1;
+
+        oscillator.connect(gain);
+        gain.connect(audio.destination);
+
+        oscillator.start();
+        oscillator.stop(audio.currentTime + 0.15);
+    } catch (error) {
+        console.log("Dice sound unavailable:", error);
+    }
 }
 function tokenSound() {
-   if (!soundEnabled) return;
-    var audio = new AudioContext();
-    var oscillator = audio.createOscillator();
-    var gain = audio.createGain();
+    if (!soundEnabled) return;
 
-    oscillator.frequency.value = 700;
-    gain.gain.value = 0.08;
+    try {
+        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
 
-    oscillator.connect(gain);
-    gain.connect(audio.destination);
+        var audio = new AudioCtx();
+        var oscillator = audio.createOscillator();
+        var gain = audio.createGain();
 
-    oscillator.start();
-    oscillator.stop(audio.currentTime + 0.06);
+        oscillator.frequency.value = 700;
+        gain.gain.value = 0.08;
+
+        oscillator.connect(gain);
+        gain.connect(audio.destination);
+
+        oscillator.start();
+        oscillator.stop(audio.currentTime + 0.06);
+    } catch (error) {
+        console.log("Token sound unavailable:", error);
+    }
 }
 
 function moveSelected(index) {
@@ -915,7 +982,7 @@ if (gameMode === "online" &&
     var position = playerTokens[color][index];
 
     if (position == -1 && diceNumber != 6) return;
-    if (position >= 0 && position + diceNumber > 56) return;
+    if (position >= 0 && position + diceNumber > 57) return;
 
     pendingRoll = false;
     isMoving = true;
@@ -941,20 +1008,20 @@ if (gameMode === "online" &&
 
         var newPosition = playerTokens[color][index];
 
-        if (newPosition < 51) {
+        if (newPosition < 52) {
             captureTokens(color, newPosition);
         }
 
         createBoard();
         isMoving = false;
 
-        if (playerTokens[color].every(p => p == 56)) {
+        if (playerTokens[color].every(p => p == 57)) {
             syncOnlineGame();
             showWinner(color);
             return;
         }
 
-        var reachedHome = newPosition == 56;
+        var reachedHome = newPosition ==57;
 
         if (diceNumber == 6 || reachedHome) {
             document.getElementById("status").innerHTML =
@@ -986,7 +1053,7 @@ if (gameMode === "online" &&
         for (var i = 0; i < 4; i++) {
             var p = playerTokens[other][i];
 
-            if (p >= 0 && p < 51) {
+            if (p >= 0 && p < 52) {
                 var otherCoordinate = allPaths[other][p];
 
                 if (otherCoordinate[0] == coordinate[0] &&
@@ -1171,10 +1238,10 @@ function showWinner(color) {
 
                     if (pos == -1) {
                         coords = homes[color][i];
-                    } else if (pos < 51) {
+                    } else if (pos < 52) {
                         coords = allPaths[color][pos];
-                    } else if (pos < 57) {
-                        coords = homeLanes[color][pos - 51];
+                    } else if (pos < 58) {
+                        coords = homeLanes[color][pos - 52];
                     } else {
                         coords = [7, 7];
                     }
