@@ -558,8 +558,106 @@ async function connectOnlineRoom(roomCode) {
     });
 }
 async function quickPlay() {
-    alert("Quick Play ke liye Create Room use karo.");
-    await createRoom();
+    var choice = prompt(
+        "YUG LUDO QUICK PLAY\n\n" +
+        "2 = 2 Players\n" +
+        "3 = 3 Players\n" +
+        "4 = 4 Players\n\n" +
+        "Kitne players ke saath khelna hai?"
+    );
+
+    if (!["2", "3", "4"].includes(choice)) {
+        alert("2, 3 ya 4 select karo.");
+        return;
+    }
+
+    var username = localStorage.getItem("yugname");
+
+    if (localStorage.getItem("yugloggedin") !== "yes" || !username) {
+        alert("Please login first.");
+        login();
+        return;
+    }
+
+    var photoURL = localStorage.getItem("yugphoto") || "";
+    var playerId = localStorage.getItem("yugQuickPlayerId");
+
+    if (!playerId) {
+        playerId = crypto.randomUUID();
+        localStorage.setItem("yugQuickPlayerId", playerId);
+    }
+
+    alert("Random players search ho rahe hain. Wait karo...");
+
+    var result = await supabaseClient.rpc("quick_play_match", {
+        p_player_id: playerId,
+        p_username: username,
+        p_photo_url: photoURL,
+        p_players_needed: Number(choice)
+    });
+
+    if (result.error) {
+        alert("Matchmaking error: " + result.error.message);
+        return;
+    }
+
+    var matched = result.data.status === "matched";
+    var gameId = result.data.game_id;
+    var roomCode = result.data.room_code;
+
+    for (var i = 0; !matched && i < 120; i++) {
+        await new Promise(resolve => setTimeout(resolve, 2000));
+
+        var check = await supabaseClient
+            .from("quick_play_queue")
+            .select("*")
+            .eq("player_id", playerId)
+            .eq("status", "matched")
+            .maybeSingle();
+
+        if (check.error) {
+            alert("Search error: " + check.error.message);
+            return;
+        }
+
+        if (check.data) {
+            matched = true;
+            gameId = check.data.game_id;
+            roomCode = check.data.room_code;
+        }
+    }
+
+    if (!matched) {
+        alert("Abhi players nahi mile. Dobara Quick Play try karo.");
+        return;
+    }
+
+    var playersResult = await supabaseClient
+        .from("game_players")
+        .select("*")
+        .eq("game_id", gameId)
+        .order("position");
+
+    if (playersResult.error) {
+        alert(playersResult.error.message);
+        return;
+    }
+
+    var players = playersResult.data;
+
+    if (!players || players.length !== Number(choice)) {
+        alert("Players ki details abhi load nahi hui. Dobara try karo.");
+        return;
+    }
+
+    var me = players.find(p => p.username === username);
+
+    if (me) {
+        myOnlineColor = me.color;
+    }
+
+    connectOnlineRoom(roomCode);
+    startOnlineBoard(players);
 }
 
 async function createRoom() {
@@ -568,9 +666,14 @@ async function createRoom() {
         return;
     }
 
-    var username = prompt("Apna Player Name Likho:");
-    if (!username || !username.trim()) return;
-    username = username.trim();
+    var username = localStorage.getItem("yugname");
+
+if (localStorage.getItem("yugloggedin") !== "yes" || !username) {
+    alert("Please login first.");
+    login();
+    return;
+}
+
 var photoURL = localStorage.getItem("yugphoto") || "";
     var roomCode = Math.random()
         .toString(36)
@@ -637,10 +740,14 @@ async function joinRoom() {
 
     roomCode = roomCode.trim().toUpperCase();
 
-    var username = prompt("Apna Player Name Likho:");
-    if (!username || !username.trim()) return;
+   var username = localStorage.getItem("yugname");
 
-    username = username.trim();
+if (localStorage.getItem("yugloggedin") !== "yes" || !username) {
+    alert("Please login first.");
+    login();
+    return;
+}
+
 var photoURL = localStorage.getItem("yugphoto") || "";
     try {
         var { data: game, error } = await supabaseClient
@@ -993,11 +1100,13 @@ function showTurn() {
     updatePlayerNames();
 }
 function updatePlayerNames() {
-   if (gameMode !== "online") {
+    var box = document.getElementById("playerNames");
+
+    if (!box) return;
+
     box.innerHTML = "";
-    return;
-}
-    box.innerHTML = "";
+
+    if (gameMode !== "online") return;
 
     activeColors.forEach(function(color) {
         var name = playerDisplayNames[color] || color.toUpperCase();
@@ -1022,8 +1131,7 @@ function updatePlayerNames() {
 
         box.appendChild(div);
     });
-}
-function rollDice() {
+}function rollDice() {
 if (gameMode === "online" &&
     activeColors[currentPlayer] !== myOnlineColor) {
     alert("Dusre player ki turn hai!");
