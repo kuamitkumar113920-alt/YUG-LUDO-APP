@@ -559,6 +559,7 @@ async function connectOnlineRoom(roomCode) {
     });
 }
 async function quickPlay() {
+
     var choice = prompt(
         "YUG LUDO QUICK PLAY\n\n" +
         "2 = 2 Players\n" +
@@ -609,12 +610,14 @@ async function quickPlay() {
     for (var i = 0; !matched && i < 120; i++) {
         await new Promise(resolve => setTimeout(resolve, 2000));
 
-        var check = await supabaseClient
-            .from("quick_play_queue")
-            .select("*")
-            .eq("player_id", playerId)
-            .eq("status", "matched")
-            .maybeSingle();
+      var check = await supabaseClient
+    .from("quick_play_queue")
+    .select("*")
+    .eq("player_id", playerId)
+    .eq("status", "matched")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
         if (check.error) {
             alert("Search error: " + check.error.message);
