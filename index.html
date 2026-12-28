@@ -995,7 +995,7 @@ function moveSelected(index) {
         remaining = 57 - position;
     }
 
-    if (diceNumber > remaining) return;
+    if (position >= 0 && diceNumber > remaining) return;
 
     pendingRoll = false;
     isMoving = true;
