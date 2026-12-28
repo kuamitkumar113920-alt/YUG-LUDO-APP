@@ -451,6 +451,7 @@ function startOnlineBoard(players) {
     isMoving = false;
 
     gameMode = "online";
+    currentPlayer = 0;
     totalPlayers = players.length;
     activeColors = players.map(p => p.color);
 playerDisplayNames = {};
@@ -644,20 +645,26 @@ async function quickPlay() {
     }
 
     var players = playersResult.data;
-
+    players.sort(function(a, b) {
+    return a.position - b.position;
+});
     if (!players || players.length !== Number(choice)) {
         alert("Players ki details abhi load nahi hui. Dobara try karo.");
         return;
     }
 
     var me = players.find(p => p.username === username);
+if (!me) {
+    alert("Tumhara player match mein nahi mila.");
+    return;
+}
 
-    if (me) {
-        myOnlineColor = me.color;
-    }
+myOnlineColor = me.color;
+onlineRoomCode = roomCode;
 
-    connectOnlineRoom(roomCode);
-    startOnlineBoard(players);
+await connectOnlineRoom(roomCode);
+
+startOnlineBoard(players);
 }
 
 async function createRoom() {
