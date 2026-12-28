@@ -1010,12 +1010,11 @@ function moveSelected(index) {
             } else {
                 var current = playerTokens[color][index];
 
-                if (current == 50) {
-                    playerTokens[color][index] = 52;
-                } else {
-                    playerTokens[color][index] = current + 1;
-                }
-            }
+               if (current >= 50 && current <= 51) {
+    playerTokens[color][index] = 52;
+} else {
+    playerTokens[color][index] = current + 1;
+}
 
             tokenSound();
             createBoard();
