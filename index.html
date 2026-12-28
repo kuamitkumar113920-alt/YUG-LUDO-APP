@@ -100,8 +100,8 @@ p {
     background: conic-gradient(
         from -45deg,
         #00a84f 0deg 90deg,
-        #ffdf00 90deg 180deg,
-        #159bd7 180deg 270deg,
+        #159bd7 90deg 180deg,
+        #ffdf00 180deg 270deg,
         #ed171f 270deg 360deg
     );
     z-index: 5;
@@ -456,7 +456,8 @@ function startOnlineBoard(players) {
 playerDisplayNames = {};
 playerDisplayPhotos = {};
 players.forEach(function(player) {
-   playerDisplayPhotos[player.color] = player.photo_url || "";
+    playerDisplayNames[player.color] = player.username || player.color.toUpperCase();
+    playerDisplayPhotos[player.color] = player.photo_url || "";
 });
     playerTokens = {
         red: [-1,-1,-1,-1],
@@ -983,12 +984,19 @@ playerDisplayNames = {};
 }
 
 function showTurn() {
+    var color = activeColors[currentPlayer];
+    var name = playerDisplayNames[color] || color.toUpperCase();
+
     document.getElementById("status").innerHTML =
-        activeColors[currentPlayer].toUpperCase() + " PLAYER TURN";
-updatePlayerNames();
+        name + " PLAYER TURN";
+
+    updatePlayerNames();
 }
 function updatePlayerNames() {
-    var box = document.getElementById("playerNames");
+   if (gameMode !== "online") {
+    box.innerHTML = "";
+    return;
+}
     box.innerHTML = "";
 
     activeColors.forEach(function(color) {
