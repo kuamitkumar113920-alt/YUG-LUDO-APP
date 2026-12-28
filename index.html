@@ -36,17 +36,19 @@ p {
     text-align: center;
 }
 .ludo-board {
-    width: 360px;
-    height: 360px;
+    width: min(92vw, 630px);
+    height: min(92vw, 630px);
     display: grid;
     grid-template-columns: repeat(15, 1fr);
     grid-template-rows: repeat(15, 1fr);
-    border: 3px solid black;
-    margin: 20px auto;
+    border: 3px solid #222;
+    margin: 15px auto;
     background: white;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
 }
+
 .cell {
-    border: 1px solid black;
+    border: 1px solid #777;
     box-sizing: border-box;
     display: flex;
     align-items: center;
@@ -59,25 +61,20 @@ p {
 }
 
 .red-home {
-    background: red;
-    border: none;
+    background: #ed171f;
 }
 
 .green-home {
-    background: green;
-    border: none;
+    background: #00a84f;
 }
 
 .yellow-home {
-    background: yellow;
-    border: none;
+    background: #ffdf00;
 }
 
 .blue-home {
-    background: blue;
-    border: none;
+    background: #159bd7;
 }
-
 
 .path { background: white; }
 
@@ -87,15 +84,48 @@ p {
 .blue-path { background: #7777ff; }
 
 .center-home {
-    background: conic-gradient(
-        red 0deg 90deg,
-        green 90deg 180deg,
-        yellow 180deg 270deg,
-        blue 270deg 360deg
-    );
+    background: transparent;
+    border: none;
+}
+.ludo-board {
+    position: relative;
 }
 
+.center-star {
+    position: absolute;
+    left: 40%;
+    top: 40%;
+    width: 20%;
+    height: 20%;
+    background: conic-gradient(
+        from -45deg,
+        #00a84f 0deg 90deg,
+        #ffdf00 90deg 180deg,
+        #159bd7 180deg 270deg,
+        #ed171f 270deg 360deg
+    );
+    z-index: 5;
+}
 .star {
+    #dice {
+    width: 70px;
+    height: 70px;
+    margin: 15px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(145deg, #ffffff, #c9c9c9);
+    border: 2px solid #888;
+    border-radius: 14px;
+    box-shadow:
+        6px 6px 12px #777,
+        inset 2px 2px 5px #ffffff,
+        inset -3px -3px 7px #999;
+    color: #111;
+    font-size: 32px;
+    font-weight: bold;
+    transform: perspective(200px) rotateX(8deg) rotateY(-8deg);
+}
     color: black;
     font-size: 18px;
 }
@@ -120,6 +150,36 @@ p {
     flex-shrink: 0;
     position: relative;
     z-index: 2;
+}
+.home-player-info {
+    position: absolute;
+    width: 25%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    font-size: 12px;
+    font-weight: bold;
+    color: black;
+    text-align: center;
+    pointer-events: none;
+}
+
+.home-player-info img {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 3px solid white;
+    object-fit: cover;
+    background: white;
+}
+
+.home-player-info span {
+    background: white;
+    padding: 2px 5px;
+    border-radius: 5px;
+    margin-top: 3px;
 }
 #playerProfile {
     background: white;
@@ -234,7 +294,19 @@ padding:12px;">Logout</button>
 <h2 style="text-align:center;">YUG LUDO</h2>
 
 <p id="status">Game Start</p>
-
+<div id="playerNames" style="
+    display:flex;
+    justify-content:space-around;
+    flex-wrap:wrap;
+    gap:8px;
+    margin:10px;
+    font-size:16px;
+    font-weight:bold;
+    text-align:center;
+"></div>
+<button onclick="toggleSound()" id="gameSoundButton">
+    SOUND: ON
+</button>
 <div class="ludo-board" id="board">
 
 </div>
@@ -381,7 +453,11 @@ function startOnlineBoard(players) {
     gameMode = "online";
     totalPlayers = players.length;
     activeColors = players.map(p => p.color);
-
+playerDisplayNames = {};
+playerDisplayPhotos = {};
+players.forEach(function(player) {
+   playerDisplayPhotos[player.color] = player.photo_url || "";
+});
     playerTokens = {
         red: [-1,-1,-1,-1],
         green: [-1,-1,-1,-1],
@@ -494,7 +570,7 @@ async function createRoom() {
     var username = prompt("Apna Player Name Likho:");
     if (!username || !username.trim()) return;
     username = username.trim();
-
+var photoURL = localStorage.getItem("yugphoto") || "";
     var roomCode = Math.random()
         .toString(36)
         .substring(2, 8)
@@ -518,8 +594,10 @@ async function createRoom() {
             .insert([{
                 game_id: game.id,
                 username: username,
+                photo_url: photoURL,
                 color: "red",
                 position: 0
+
             }]);
 
         if (playerError) {
@@ -562,7 +640,7 @@ async function joinRoom() {
     if (!username || !username.trim()) return;
 
     username = username.trim();
-
+var photoURL = localStorage.getItem("yugphoto") || "";
     try {
         var { data: game, error } = await supabaseClient
             .from("games")
@@ -607,6 +685,7 @@ async function joinRoom() {
             .insert([{
                 game_id: game.id,
                 username: username,
+                photo_url: photoURL,
                 color: color,
                 position: 1
             }]);
@@ -728,12 +807,84 @@ function getStats() {
 function closeStats() {
     document.getElementById("statsPanel").style.display = "none";
 }
+var backgroundMusic = null;
+var musicTimer = null;
+var musicNote = 0;
+
+function startBackgroundMusic() {
+    if (!soundEnabled || backgroundMusic) return;
+
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    backgroundMusic = new AudioCtx();
+    backgroundMusic.resume();
+
+    var melody = [
+        523, 659, 784, 659,
+        587, 698, 880, 698,
+        523, 659, 784, 1046,
+        880, 784, 659, 587
+    ];
+
+    function playNote() {
+        if (!backgroundMusic) return;
+
+        var osc = backgroundMusic.createOscillator();
+        var gain = backgroundMusic.createGain();
+
+        osc.type = "triangle";
+        osc.frequency.value = melody[musicNote];
+
+        var now = backgroundMusic.currentTime;
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.035, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+
+        osc.connect(gain);
+        gain.connect(backgroundMusic.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.32);
+
+        musicNote = (musicNote + 1) % melody.length;
+    }
+
+    playNote();
+    musicTimer = setInterval(playNote, 360);
+}
+
+function stopBackgroundMusic() {
+    if (musicTimer) {
+        clearInterval(musicTimer);
+        musicTimer = null;
+    }
+
+    if (backgroundMusic) {
+        backgroundMusic.close();
+        backgroundMusic = null;
+    }
+
+    musicNote = 0;
+}
+
+var soundEnabled = true;
 
 function toggleSound() {
     soundEnabled = !soundEnabled;
 
     document.getElementById("soundButton").innerText =
         soundEnabled ? "SOUND: ON" : "SOUND: OFF";
+
+    document.getElementById("gameSoundButton").innerText =
+        soundEnabled ? "SOUND: ON" : "SOUND: OFF";
+
+    if (!soundEnabled) {
+        stopBackgroundMusic();
+    } else {
+        startBackgroundMusic();
+    }
 }
 var currentPlayer = 0;
 var totalPlayers = 4;
@@ -742,10 +893,10 @@ var activeColors = ["red", "green", "yellow", "blue"];
 var pendingRoll = false;
 var isMoving = false;
 var sixCount = 0;
-var soundEnabled = true;
 var diceNumber = 0;
 var gameRecorded = false;
-
+var playerDisplayNames = {};
+var playerDisplayPhotos = {};
 var playerTokens = {
     red: [-1, -1, -1, -1],
     green: [-1, -1, -1, -1],
@@ -813,6 +964,8 @@ gameRecorded = false;
     activeColors = players == 1 || players == 2
         ? ["red","yellow"]
         : ["red","green","yellow","blue"];
+playerDisplayNames = {};
+
 
     playerTokens = {
         red: [-1,-1,-1,-1],
@@ -824,7 +977,7 @@ gameRecorded = false;
     document.getElementById("ludomenu").style.display = "none";
     document.getElementById("ludoboard").style.display = "block";
     document.getElementById("dice").innerHTML = "0";
-
+    startBackgroundMusic();
     createBoard();
     showTurn();
 }
@@ -832,8 +985,36 @@ gameRecorded = false;
 function showTurn() {
     document.getElementById("status").innerHTML =
         activeColors[currentPlayer].toUpperCase() + " PLAYER TURN";
+updatePlayerNames();
 }
+function updatePlayerNames() {
+    var box = document.getElementById("playerNames");
+    box.innerHTML = "";
 
+    activeColors.forEach(function(color) {
+        var name = playerDisplayNames[color] || color.toUpperCase();
+        var photo = playerDisplayPhotos[color] || "";
+
+        var div = document.createElement("div");
+        div.style.textAlign = "center";
+
+        if (photo) {
+            var img = document.createElement("img");
+            img.src = photo;
+            img.style.width = "40px";
+            img.style.height = "40px";
+            img.style.borderRadius = "50%";
+            img.style.objectFit = "cover";
+            div.appendChild(img);
+        }
+
+        var label = document.createElement("div");
+        label.innerText = name;
+        div.appendChild(label);
+
+        box.appendChild(div);
+    });
+}
 function rollDice() {
 if (gameMode === "online" &&
     activeColors[currentPlayer] !== myOnlineColor) {
@@ -866,6 +1047,7 @@ if (gameMode === "online" &&
     document.getElementById("status").innerHTML =
         activeColors[currentPlayer].toUpperCase() +
         " GOT " + diceNumber + " - SELECT TOKEN";
+         createBoard();
 
     var color = activeColors[currentPlayer];
     var possible = [];
@@ -925,7 +1107,7 @@ async function syncOnlineGame() {
     }
 }
 function diceSound() {
-    if (!soundEnabled) return;
+  
 
     try {
         var AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -948,7 +1130,7 @@ function diceSound() {
     }
 }
 function tokenSound() {
-    if (!soundEnabled) return;
+    
 
     try {
         var AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -970,7 +1152,54 @@ function tokenSound() {
         console.log("Token sound unavailable:", error);
     }
 }
+function captureSound() {
+    
 
+    try {
+        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+
+        var audio = new AudioCtx();
+        var oscillator = audio.createOscillator();
+        var gain = audio.createGain();
+
+        oscillator.type = "square";
+        oscillator.frequency.value = 250;
+        gain.gain.value = 0.12;
+
+        oscillator.connect(gain);
+        gain.connect(audio.destination);
+
+        oscillator.start();
+        oscillator.stop(audio.currentTime + 0.2);
+    } catch (error) {
+        console.log("Capture sound unavailable:", error);
+    }
+}
+function homeFinishSound() {
+
+
+    try {
+        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+        var audio = new AudioCtx();
+
+        [523, 659, 784, 1047].forEach(function(freq, i) {
+            var oscillator = audio.createOscillator();
+            var gain = audio.createGain();
+
+            oscillator.frequency.value = freq;
+            gain.gain.value = 0.1;
+
+            oscillator.connect(gain);
+            gain.connect(audio.destination);
+
+            oscillator.start(audio.currentTime + i * 0.15);
+            oscillator.stop(audio.currentTime + i * 0.15 + 0.12);
+        });
+    } catch (error) {
+        console.log("Home sound unavailable:", error);
+    }
+}
 function moveSelected(index) {
     if (gameMode === "online" &&
         activeColors[currentPlayer] !== myOnlineColor) {
@@ -982,35 +1211,57 @@ function moveSelected(index) {
     var color = activeColors[currentPlayer];
     var position = playerTokens[color][index];
 
-    if (position == -1 && diceNumber != 6) return;
+    if (position === -1) {
+        if (diceNumber !== 6) return;
 
-    if (position >= 0 && position + diceNumber > 57) return;
+        // Goti ko ghar se seedha starting point par lao
+        playerTokens[color][index] = 0;
+
+        pendingRoll = false;
+        isMoving = false;
+
+        createBoard();
+
+        document.getElementById("status").innerHTML =
+            color.toUpperCase() + " EXTRA TURN!";
+
+        diceNumber = 0;
+        document.getElementById("dice").innerHTML = "0";
+
+        syncOnlineGame();
+        return;
+    }
+
+    if (position + diceNumber > 57) return;
 
     pendingRoll = false;
     isMoving = true;
 
-    var steps = position == -1 ? 1 : diceNumber;
+    var steps = diceNumber;
     var moved = 0;
 
     function animateMove() {
         if (moved < steps) {
+            var current = playerTokens[color][index];
 
-            if (position == -1) {
-                playerTokens[color][index] = 0;
-            } else {
-                var current = playerTokens[color][index];
+           
+   var homeEntry = {
+    red: 50,
+    green: 50,
+    blue: 50,
+    yellow: 50
+};
 
-                if (current == 51) {
-                    playerTokens[color][index] = 52;
-                } else {
-                    playerTokens[color][index] = current + 1;
-                }
-            }
+if (current === homeEntry[color]) {
+    playerTokens[color][index] = 52;
+} else {
+    playerTokens[color][index] = current + 1;
+}
 
+            createBoard()
             tokenSound();
-            createBoard();
-
             moved++;
+
             setTimeout(animateMove, 220);
             return;
         }
@@ -1024,19 +1275,22 @@ function moveSelected(index) {
         createBoard();
         isMoving = false;
 
-        if (playerTokens[color].every(p => p == 57)) {
+        if (playerTokens[color].every(p => p === 57)) {
             syncOnlineGame();
             showWinner(color);
             return;
         }
 
-        var reachedHome = newPosition == 57;
+        var reachedHome = newPosition === 57;
+        if (reachedHome) {
+    homeFinishSound();
+}
 
-        if (diceNumber == 6 || reachedHome) {
+        if (diceNumber !== 6 && !reachedHome) {
+            nextTurn();
+        } else {
             document.getElementById("status").innerHTML =
                 color.toUpperCase() + " EXTRA TURN!";
-        } else {
-            nextTurn();
         }
 
         diceNumber = 0;
@@ -1044,13 +1298,12 @@ function moveSelected(index) {
 
         syncOnlineGame();
 
-        if (gameMode == "computer" && currentPlayer == 1) {
+        if (gameMode === "computer" && currentPlayer === 1) {
             setTimeout(computerTurn, 900);
-        
+        }
     }
 
     animateMove();
-   }
 }
 function captureTokens(color, position) 
 {
@@ -1071,6 +1324,7 @@ function captureTokens(color, position)
                 if (otherCoordinate[0] == coordinate[0] &&
                     otherCoordinate[1] == coordinate[1]) {
                     playerTokens[other][i] = -1;
+                    captureSound();
                 }
             }
         }
@@ -1205,23 +1459,34 @@ function showWinner(color) {
             cell.dataset.row = row;
             cell.dataset.col = col;
 
-            if (row < 6 && col < 6) {
-                cell.classList.add("red-home");
-            } else if (row < 6 && col > 8) {
-                cell.classList.add("green-home");
-            } else if (row > 8 && col < 6) {
-                cell.classList.add("yellow-home");
-            } else if (row > 8 && col > 8) {
-                cell.classList.add("blue-home");
-            } else {
-                cell.classList.add("path");
-            }
+          if (row < 6 && col < 6) {
+    cell.classList.add("red-home");
+} else if (row < 6 && col > 8) {
+    cell.classList.add("green-home");
+} else if (row > 8 && col < 6) {
+    cell.classList.add("yellow-home");
+} else if (row > 8 && col > 8) {
+    cell.classList.add("blue-home");
+} else {
+    cell.classList.add("path");
+}
 
-            if (row >= 6 && row <= 8 &&
-                col >= 6 && col <= 8) {
-                cell.classList.add("center-home");
-                cell.innerHTML = "★";
-            }
+var isInnerHome =
+    (row >= 1 && row <= 4 && col >= 1 && col <= 4) ||
+    (row >= 1 && row <= 4 && col >= 10 && col <= 13) ||
+    (row >= 10 && row <= 13 && col >= 1 && col <= 4) ||
+    (row >= 10 && row <= 13 && col >= 10 && col <= 13);
+
+if (isInnerHome) {
+    cell.style.background = "white";
+    cell.style.borderColor = "white";
+}
+
+           if (row >= 6 && row <= 8 &&
+    col >= 6 && col <= 8) {
+    cell.classList.add("center-home");
+    cell.innerHTML = "";
+}
 
             var cellKey = row + "," + col;
 
@@ -1263,8 +1528,23 @@ function showWinner(color) {
                         var token = document.createElement("div");
 
                         token.className = "token " + color + "-token";
-                        token.style.width = "15px";
-                        token.style.height = "15px";
+                 var ringColors = {
+    red: "#ed171f",
+    green: "#00a84f",
+    yellow: "#ffdf00",
+    blue: "#159bd7"
+};
+
+token.style.boxShadow =
+    "0 0 0 4px " + ringColors[color] +
+    ", 0 3px 5px #333";
+                        if (pos === -1) {
+    token.style.width = "23px";
+    token.style.height = "23px";
+} else {
+    token.style.width = "15px";
+    token.style.height = "15px";
+}
                         token.style.border = "2px solid white";
                         token.style.borderRadius = "50%";
                         token.style.cursor = "pointer";
@@ -1276,6 +1556,7 @@ function showWinner(color) {
 
                         token.onclick = (function(c, n) {
                             return function() {
+                            
 
                                 if (gameMode === "online" &&
                                     (c !== myOnlineColor ||
@@ -1296,8 +1577,14 @@ function showWinner(color) {
             }
 
             board.appendChild(cell);
+
         }
     }
+board.style.position = "relative";
+
+var centerStar = document.createElement("div");
+centerStar.className = "center-star";
+board.appendChild(centerStar);
 }
 function editProfile() {
     var oldName = localStorage.getItem("yugname") || "";
