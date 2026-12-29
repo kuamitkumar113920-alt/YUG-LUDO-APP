@@ -490,30 +490,25 @@ async function connectOnlineRoom(roomCode) {
 
         onlineChannel = channel;
 
-        channel.on(
-            "broadcast",
-            { event: "start" },
-            function(message) {
-                if (
-                    message.payload &&
-                    message.payload.players &&
-                    gameMode !== "online"
-                ) {
-                    startOnlineBoard(message.payload.players);
+        channel.on("broadcast", { event: "game_state" }, function(message) {
+
+            var state = message.payload;
+
+            if (!state || !state.playerTokens) return;
+
+            function applyState() {
+
+                if (gameMode !== "online") {
+                    setTimeout(applyState, 200);
+                    return;
                 }
-            }
-        );
 
-        channel.on(
-            "broadcast",
-            { event: "game_state" },
-            function(message) {
-                var state = message.payload;
-console.log("ONLINE MESSAGE RECEIVED:", message.payload);
+                if (state.updatedAt && window.lastOnlineUpdate &&
+                    state.updatedAt <= window.lastOnlineUpdate) {
+                    return;
+                }
 
-                if (!state || gameMode !== "online") return;
-
-                if (!state.playerTokens) return;
+                window.lastOnlineUpdate = state.updatedAt || Date.now();
 
                 playerTokens = JSON.parse(
                     JSON.stringify(state.playerTokens)
@@ -529,13 +524,16 @@ console.log("ONLINE MESSAGE RECEIVED:", message.payload);
                 showTurn();
 
                 var dice = document.getElementById("dice");
-                if (dice) {
-                    dice.innerHTML = diceNumber || "🎲";
-                }
+                if (dice) dice.innerHTML = diceNumber || "🎲";
             }
-        );
+
+            applyState();
+        });
 
         channel.subscribe(function(status) {
+
+            console.log("ROOM STATUS:", status);
+
             if (status === "SUBSCRIBED") {
                 resolve(channel);
             }
@@ -545,9 +543,7 @@ console.log("ONLINE MESSAGE RECEIVED:", message.payload);
                 status === "TIMED_OUT" ||
                 status === "CLOSED"
             ) {
-                reject(new Error(
-                    "Room connection failed: " + status
-                ));
+                reject(new Error("Room connection failed: " + status));
             }
         });
     });
@@ -601,30 +597,29 @@ async function quickPlay() {
     var gameId = result.data.game_id;
     var roomCode = result.data.room_code;
 
-    for (var i = 0; !matched && i < 120; i++) {
-        await new Promise(resolve => setTimeout(resolve, 2000));
+  for (var i = 0; !matched && i < 60; i++) {
+    await new Promise(resolve => setTimeout(resolve, 1000));
 
-      var check = await supabaseClient
-    .from("quick_play_queue")
-    .select("*")
-    .eq("player_id", playerId)
-    .eq("status", "matched")
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    var check = await supabaseClient
+        .from("quick_play_queue")
+        .select("*")
+        .eq("player_id", playerId)
+        .eq("status", "matched")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
 
-        if (check.error) {
-            alert("Search error: " + check.error.message);
-            return;
-        }
-
-        if (check.data) {
-            matched = true;
-            gameId = check.data.game_id;
-            roomCode = check.data.room_code;
-        }
+    if (check.error) {
+        alert("Search error: " + check.error.message);
+        return;
     }
 
+    if (check.data) {
+        matched = true;
+        gameId = check.data.game_id;
+        roomCode = check.data.room_code;
+    }
+}
     if (!matched) {
         alert("Abhi players nahi mile. Dobara Quick Play try karo.");
         return;
@@ -1206,33 +1201,37 @@ if (gameMode === "online" &&
     }
 }
 async function syncOnlineGame() {
-    if (
-        gameMode !== "online" ||
-        !onlineChannel ||
-        !onlineRoomCode
-    ) {
+    if (gameMode !== "online" || !onlineChannel) {
         console.log("SYNC NOT READY");
         return;
     }
+
+    var gameState = {
+        playerTokens: JSON.parse(JSON.stringify(playerTokens)),
+        currentPlayer: currentPlayer,
+        diceNumber: diceNumber,
+        sixCount: sixCount,
+        pendingRoll: pendingRoll,
+        updatedAt: Date.now()
+    };
 
     try {
         var result = await onlineChannel.send({
             type: "broadcast",
             event: "game_state",
-            payload: {
-                playerTokens: JSON.parse(JSON.stringify(playerTokens)),
-                currentPlayer: currentPlayer,
-                diceNumber: diceNumber,
-                sixCount: sixCount,
-                pendingRoll: pendingRoll
-            }
+            payload: gameState
         });
 
-        console.log("ONLINE SYNC RESULT:", result);
+        console.log("GAME STATE SENT:", result, gameState);
+
+        if (result !== "ok") {
+            console.error("GAME STATE SEND FAILED:", result);
+        }
 
     } catch (error) {
-        console.error("Online Sync Error:", error);
+        console.error("ONLINE SYNC ERROR:", error);
     }
+}
 }function captureSound() {
     
 
