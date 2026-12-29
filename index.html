@@ -535,9 +535,9 @@ alert("GAME STATE RECEIVED");
             console.log("ROOM STATUS:", status);
 
             if (status === "SUBSCRIBED") {
-                resolve(channel);
-            }
-
+    alert("ROOM CONNECTED: " + roomCode);
+    resolve(channel);
+}
             if (
                 status === "CHANNEL_ERROR" ||
                 status === "TIMED_OUT" ||
