@@ -594,32 +594,38 @@ async function quickPlay() {
     }
 
     var matched = result.data.status === "matched";
+    var queueId = result.data.queue_id;
     var gameId = result.data.game_id;
     var roomCode = result.data.room_code;
 
-  for (var i = 0; !matched && i < 60; i++) {
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
-    var check = await supabaseClient
-        .from("quick_play_queue")
-        .select("*")
-        .eq("player_id", playerId)
-        .eq("status", "matched")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-    if (check.error) {
-        alert("Search error: " + check.error.message);
+    if (!queueId) {
+        alert("Queue ID nahi mili. Dobara try karo.");
         return;
     }
 
-    if (check.data) {
-        matched = true;
-        gameId = check.data.game_id;
-        roomCode = check.data.room_code;
+    for (var i = 0; !matched && i < 60; i++) {
+
+        await new Promise(resolve => setTimeout(resolve, 1000));
+
+        var check = await supabaseClient
+            .from("quick_play_queue")
+            .select("*")
+            .eq("id", queueId)
+            .eq("status", "matched")
+            .maybeSingle();
+
+        if (check.error) {
+            alert("Search error: " + check.error.message);
+            return;
+        }
+
+        if (check.data) {
+            matched = true;
+            gameId = check.data.game_id;
+            roomCode = check.data.room_code;
+        }
     }
-}
+
     if (!matched) {
         alert("Abhi players nahi mile. Dobara Quick Play try karo.");
         return;
@@ -636,27 +642,26 @@ async function quickPlay() {
         return;
     }
 
-    var players = playersResult.data;
-    players.sort(function(a, b) {
-    return a.position - b.position;
-});
-    if (!players || players.length !== Number(choice)) {
+    var players = playersResult.data || [];
+
+    if (players.length !== Number(choice)) {
         alert("Players ki details abhi load nahi hui. Dobara try karo.");
         return;
     }
 
-    var me = players.find(p => p.username === username);
-if (!me) {
-    alert("Tumhara player match mein nahi mila.");
-    return;
-}
+    var me = players.find(p => p.player_id === playerId);
 
-myOnlineColor = me.color;
-onlineRoomCode = roomCode;
+    if (!me) {
+        alert("Tumhara player match mein nahi mila.");
+        return;
+    }
 
-await connectOnlineRoom(roomCode);
+    myOnlineColor = me.color;
+    onlineRoomCode = roomCode;
 
-startOnlineBoard(players);
+    await connectOnlineRoom(roomCode);
+
+    startOnlineBoard(players);
 }
 
 async function createRoom() {
