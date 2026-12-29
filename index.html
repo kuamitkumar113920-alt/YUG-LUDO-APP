@@ -96,7 +96,7 @@ p {
     left: 40%;
     top: 40%;
     width: 20%;
-    height: 20%;
+    height: 20%; 
     background: conic-gradient(
         from -45deg,
         #00a84f 0deg 90deg,
@@ -104,7 +104,7 @@ p {
         #ffdf00 180deg 270deg,
         #ed171f 270deg 360deg
     );
-    z-index: 5;
+    z-index: 1;
 }
 .star {
     #dice {
@@ -149,7 +149,7 @@ p {
     box-shadow: 0 3px 5px #333;
     flex-shrink: 0;
     position: relative;
-    z-index: 2;
+    z-index: 10;
 }
 .home-player-info {
     position: absolute;
@@ -491,6 +491,7 @@ async function connectOnlineRoom(roomCode) {
 
         onlineChannel = channel;
 
+        // GAME TURN SYNC
         channel.on("broadcast", { event: "game_state" }, function(message) {
 
             var state = message.payload;
@@ -531,14 +532,21 @@ async function connectOnlineRoom(roomCode) {
             applyState();
         });
 
+        // CHAT MESSAGE RECEIVE
+        channel.on("broadcast", { event: "chat_message" }, function(message) {
+            showOnlineChatMessage(message.payload);
+        });
+
         channel.subscribe(function(status) {
 
             console.log("ROOM STATUS:", status);
 
             if (status === "SUBSCRIBED") {
-    alert("ROOM CONNECTED: " + roomCode);
-    resolve(channel);
-}
+                alert("ROOM CONNECTED: " + roomCode);
+                resolve(channel);
+                createOnlineChatBox();
+            }
+
             if (
                 status === "CHANNEL_ERROR" ||
                 status === "TIMED_OUT" ||
@@ -547,6 +555,116 @@ async function connectOnlineRoom(roomCode) {
                 reject(new Error("Room connection failed: " + status));
             }
         });
+    });
+}
+function createOnlineChatBox() {
+
+    if (document.getElementById("onlineChatBox")) return;
+
+    var box = document.createElement("div");
+    box.id = "onlineChatBox";
+
+    box.style.cssText = `
+        position:fixed;
+        bottom:10px;
+        right:10px;
+        width:280px;
+        background:white;
+        border:2px solid blue;
+        border-radius:12px;
+        padding:10px;
+        z-index:9999;
+        box-shadow:0 2px 10px #777;
+    `;
+
+    box.innerHTML = `
+        <h3 style="margin:0 0 8px;color:blue;">💬 Game Chat</h3>
+
+        <div id="onlineChatMessages"
+        style="height:150px;overflow-y:auto;background:#eee;
+        padding:7px;border-radius:8px;margin-bottom:8px;">
+        </div>
+
+        <div style="display:flex;gap:4px;margin-bottom:6px;">
+            <button onclick="sendOnlineEmoji('😂')">😂</button>
+            <button onclick="sendOnlineEmoji('❤️')">❤️</button>
+            <button onclick="sendOnlineEmoji('👍')">👍</button>
+            <button onclick="sendOnlineEmoji('😡')">😡</button>
+            <button onclick="sendOnlineEmoji('🎉')">🎉</button>
+        </div>
+
+        <div style="display:flex;gap:5px;">
+            <input id="onlineChatInput"
+            placeholder="Message likho..."
+            style="width:70%;padding:7px;">
+
+            <button onclick="sendOnlineChat()"
+            style="background:blue;color:white;">
+            Send
+            </button>
+        </div>
+    `;
+
+    document.body.appendChild(box);
+}
+
+
+function showOnlineChatMessage(data) {
+
+    if (!data || !data.message) return;
+
+    var messages = document.getElementById("onlineChatMessages");
+
+    if (!messages) return;
+
+    var line = document.createElement("div");
+
+    line.style.cssText = "padding:5px;margin:4px 0;background:white;border-radius:6px;";
+
+    line.textContent = data.name + ": " + data.message;
+
+    messages.appendChild(line);
+
+    messages.scrollTop = messages.scrollHeight;
+}
+
+
+function sendOnlineChat() {
+
+    var input = document.getElementById("onlineChatInput");
+
+    if (!input || !input.value.trim()) return;
+
+    sendOnlineMessage(input.value.trim());
+
+    input.value = "";
+}
+
+
+function sendOnlineEmoji(emoji) {
+
+    sendOnlineMessage(emoji);
+}
+
+
+function sendOnlineMessage(message) {
+
+    if (!onlineChannel) {
+        alert("Online room connected nahi hai!");
+        return;
+    }
+
+    var data = {
+        name: localStorage.getItem("yugname") || "Player",
+        message: message
+    };
+
+    showOnlineChatMessage(data);
+
+    onlineChannel.send({
+        type: "broadcast",
+        event: "chat_message",
+        payload: data
     });
 }
 async function quickPlay() {
@@ -658,7 +776,7 @@ async function quickPlay() {
     }
 
     myOnlineColor = me.color;
-    onlineGameId = game.Id;
+    onlineGameId = gameId;
     onlineRoomCode = roomCode;
 
     await connectOnlineRoom(roomCode);
@@ -1469,9 +1587,7 @@ function moveSelected(index) {
     if (position === -1) {
         if (diceNumber !== 6) return;
 
-        // Goti ko ghar se seedha starting point par lao
         playerTokens[color][index] = 0;
-
         pendingRoll = false;
         isMoving = false;
 
@@ -1499,34 +1615,35 @@ function moveSelected(index) {
         if (moved < steps) {
             var current = playerTokens[color][index];
 
-           
-   var homeEntry = {
-    red: 50,
-    green: 50,
-    blue: 50,
-    yellow: 50
-};
+            var homeEntry = {
+                red: 50,
+                green: 50,
+                blue: 50,
+                yellow: 50
+            };
 
-if (current === homeEntry[color]) {
-    playerTokens[color][index] = 52;
-} else {
-    playerTokens[color][index] = current + 1;
-}
+            if (current === homeEntry[color]) {
+                playerTokens[color][index] = 52;
+            } else {
+                playerTokens[color][index] = current + 1;
+            }
 
-            createBoard()
-           if (typeof tokenSound === "function") {
-    tokenSound();
-}
+            createBoard();
+
+            if (typeof tokenSound === "function") {
+                tokenSound();
+            }
+
             moved++;
-
             setTimeout(animateMove, 220);
             return;
         }
 
         var newPosition = playerTokens[color][index];
+        var captured = false;
 
         if (newPosition < 52) {
-            captureTokens(color, newPosition);
+            captured = captureTokens(color, newPosition);
         }
 
         createBoard();
@@ -1539,11 +1656,12 @@ if (current === homeEntry[color]) {
         }
 
         var reachedHome = newPosition === 57;
-        if (reachedHome) {
-    homeFinishSound();
-}
 
-        if (diceNumber !== 6 && !reachedHome) {
+        if (reachedHome) {
+            homeFinishSound();
+        }
+
+        if (diceNumber !== 6 && !reachedHome && !captured) {
             nextTurn();
         } else {
             document.getElementById("status").innerHTML =
@@ -1561,13 +1679,14 @@ if (current === homeEntry[color]) {
     }
 
     animateMove();
-}
-function captureTokens(color, position) 
+}function captureTokens(color, position) 
 {
     var coordinate = allPaths[color][position];
     var key = coordinate[0] + "," + coordinate[1];
 
-    if (safeCells.includes(key)) return;
+    if (safeCells.includes(key)) return false;
+
+    var captured = false;
 
     for (var other of activeColors) {
         if (other == color) continue;
@@ -1582,28 +1701,13 @@ function captureTokens(color, position)
                     otherCoordinate[1] == coordinate[1]) {
                     playerTokens[other][i] = -1;
                     captureSound();
+                    captured = true;
                 }
             }
         }
     }
-}
 
-function nextTurn() {
-    diceNumber = 0;
-    pendingRoll = false;
-    sixCount = 0;
-    isMoving = false;
-
-    document.getElementById("dice").innerHTML = "0";
-
-    currentPlayer = (currentPlayer + 1) % totalPlayers;
-    showTurn();
-
-    syncOnlineGame();
-
-    if (gameMode == "computer" && currentPlayer == 1) {
-        setTimeout(computerTurn, 900);
-    }
+    return captured;
 }
 function computerTurn() {
     if (gameMode != "computer" || currentPlayer != 1) return;
@@ -1627,7 +1731,7 @@ function showWinner(color) {
         <div style="font-size:65px;">🏆</div>
         <h1 style="color:gold;font-size:38px;">CONGRATULATIONS!</h1>
         <h2 style="font-size:30px;">
-            ${color.toUpperCase()} PLAYER WINS!
+            ${playerDisplayNames[color] || color.toUpperCase()} WINS!
         </h2>
         <div style="font-size:45px;">🎉🎊🎉</div>
         <button onclick="location.reload()">NEW GAME</button>
