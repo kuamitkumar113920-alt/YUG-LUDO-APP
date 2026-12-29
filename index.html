@@ -1206,73 +1206,30 @@ async function syncOnlineGame() {
         gameMode !== "online" ||
         !onlineChannel ||
         !onlineRoomCode
-    ) return;
+    ) {
+        console.log("SYNC NOT READY");
+        return;
+    }
 
     try {
-        await onlineChannel.send({
+        var result = await onlineChannel.send({
             type: "broadcast",
             event: "game_state",
             payload: {
-                playerTokens: JSON.parse(
-                    JSON.stringify(playerTokens)
-                ),
+                playerTokens: JSON.parse(JSON.stringify(playerTokens)),
                 currentPlayer: currentPlayer,
                 diceNumber: diceNumber,
                 sixCount: sixCount,
                 pendingRoll: pendingRoll
             }
         });
+
+        console.log("ONLINE SYNC RESULT:", result);
+
     } catch (error) {
         console.error("Online Sync Error:", error);
     }
-}
-function diceSound() {
-  
-
-    try {
-        var AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-
-        var audio = new AudioCtx();
-        var oscillator = audio.createOscillator();
-        var gain = audio.createGain();
-
-        oscillator.frequency.value = 400;
-        gain.gain.value = 0.1;
-
-        oscillator.connect(gain);
-        gain.connect(audio.destination);
-
-        oscillator.start();
-        oscillator.stop(audio.currentTime + 0.15);
-    } catch (error) {
-        console.log("Dice sound unavailable:", error);
-    }
-}
-function tokenSound() {
-    
-
-    try {
-        var AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-
-        var audio = new AudioCtx();
-        var oscillator = audio.createOscillator();
-        var gain = audio.createGain();
-
-        oscillator.frequency.value = 700;
-        gain.gain.value = 0.08;
-
-        oscillator.connect(gain);
-        gain.connect(audio.destination);
-
-        oscillator.start();
-        oscillator.stop(audio.currentTime + 0.06);
-    } catch (error) {
-        console.log("Token sound unavailable:", error);
-    }
-}
-function captureSound() {
+}function captureSound() {
     
 
     try {
