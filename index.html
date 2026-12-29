@@ -1216,6 +1216,7 @@ async function syncOnlineGame() {
     };
 
     try {
+alert("SENDING GAME STATE");
         var result = await onlineChannel.send({
             type: "broadcast",
             event: "game_state",
