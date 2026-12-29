@@ -429,8 +429,9 @@ function onlinegame() {
 var onlineChannel = null;
 var onlineRoomCode = "";
 var myOnlineColor = null;
-
+var onlineGameId = null;
 function startOnlineBoard(players) {
+gameRecorded = false;
     if (!players || players.length < 2) {
         alert("Dusre player ka wait karo!");
         return;
@@ -657,6 +658,7 @@ async function quickPlay() {
     }
 
     myOnlineColor = me.color;
+    onlineGameId = game.Id;
     onlineRoomCode = roomCode;
 
     await connectOnlineRoom(roomCode);
@@ -715,7 +717,7 @@ var photoURL = localStorage.getItem("yugphoto") || "";
                 .eq("id", game.id);
             throw playerError;
         }
-
+         onlineGameId = game.id;
         onlineRoomCode = roomCode;
         myOnlineColor = "red";
 
@@ -786,7 +788,7 @@ var photoURL = localStorage.getItem("yugphoto") || "";
         }
 
         var color = "yellow";
-
+        onlineGameId = game.id;
         onlineRoomCode = roomCode;
         myOnlineColor = color;
 
@@ -827,68 +829,180 @@ var photoURL = localStorage.getItem("yugphoto") || "";
         alert("Join Error: " + error.message);
     }
 }
-function saveGameResult(winner) {
+async function saveGameResult(winner) {
     if (gameRecorded) return;
     gameRecorded = true;
 
-    var data = getStats();
-    var stats = data.stats;
+    // Local aur computer game ka purana system
+    if (gameMode !== "online") {
+        var data = getStats();
+        var stats = data.stats;
 
-    stats.played++;
+        stats.played++;
 
-    // Red ko apna player maana gaya hai.
-    if (winner === "red") {
-        stats.wins++;
-    } else {
-        stats.losses++;
-    }
+        if (winner === "red") {
+            stats.wins++;
+        } else {
+            stats.losses++;
+        }
 
-    stats.history.unshift({
-        winner: winner,
-        result: winner === "red" ? "WIN" : "LOSS",
-        date: new Date().toLocaleString()
-    });
-
-    stats.history = stats.history.slice(0, 20);
-
-    localStorage.setItem(data.key, JSON.stringify(stats));
-}
-
-function showGameHistory() {
-    var data = getStats();
-
-    document.getElementById("statsTitle").innerText = "GAME HISTORY";
-
-    var html = "";
-
-    if (data.stats.history.length === 0) {
-        html = "Abhi koi game record nahi hai.";
-    } else {
-        data.stats.history.forEach(function(item, index) {
-            html += "<p style='font-size:16px;color:black;'>"
-                + (index + 1) + ". " + item.result
-                + " | Winner: " + item.winner.toUpperCase()
-                + "<br>" + item.date + "</p>";
+        stats.history.unshift({
+            winner: winner,
+            result: winner === "red" ? "WIN" : "LOSS",
+            date: new Date().toLocaleString()
         });
+
+        stats.history = stats.history.slice(0, 20);
+        localStorage.setItem(data.key, JSON.stringify(stats));
+        return;
     }
 
-    document.getElementById("statsContent").innerHTML = html;
-    document.getElementById("statsPanel").style.display = "block";
+    // Online game ki history
+    if (!onlineGameId) {
+        console.error("Online Game ID nahi mili");
+        gameRecorded = false;
+        return;
+    }
+
+    try {
+        var playersResult = await supabaseClient
+            .from("game_players")
+            .select("player_id, username, color")
+            .eq("game_id", onlineGameId);
+
+        if (playersResult.error) throw playersResult.error;
+
+        var resultRows = playersResult.data.map(function(player) {
+            return {
+                game_id: onlineGameId,
+                player_id: player.player_id,
+                username: player.username || "Player",
+                player_color: player.color,
+                result: player.color === winner ? "WIN" : "LOSS"
+            };
+        });
+
+        var saveResult = await supabaseClient
+            .from("yug_game_results")
+            .insert(resultRows);
+
+        if (saveResult.error) throw saveResult.error;
+
+        console.log("Online game history saved!");
+
+    } catch (error) {
+        console.error("History save error:", error);
+        gameRecorded = false;
+    }
 }
 
-function showLeaderboard() {
-    var data = getStats();
-    var stats = data.stats;
-
-    document.getElementById("statsTitle").innerText = "LEADERBOARD";
-
-    document.getElementById("statsContent").innerHTML =
-        "<h3>" + (localStorage.getItem("yugname") || "Player") + "</h3>" +
-        "<p style='font-size:18px;color:black;'>Games: " + stats.played + "</p>" +
-        "<p style='font-size:18px;color:green;'>Wins: " + stats.wins + "</p>" +
-        "<p style='font-size:18px;color:red;'>Losses: " + stats.losses + "</p>";
-
+async function showGameHistory() {
+    document.getElementById("statsTitle").innerText = "ONLINE GAME HISTORY";
+    document.getElementById("statsContent").innerHTML = "History load ho rahi hai...";
     document.getElementById("statsPanel").style.display = "block";
+
+    try {
+        var response = await supabaseClient
+            .from("yug_game_results")
+            .select("username, player_color, result, created_at")
+            .order("created_at", { ascending: false });
+
+        if (response.error) throw response.error;
+
+        var history = response.data;
+        var html = "";
+
+        if (!history || history.length === 0) {
+            html = "Abhi koi online game record nahi hai.";
+        } else {
+            history.forEach(function(item, index) {
+                html += "<div style='background:white;padding:10px;margin:8px;border-radius:10px;color:black;'>"
+                    + (index + 1) + ". <b>" + (item.username || "Player") + "</b>"
+                    + "<br>Color: " + (item.player_color || "-")
+                    + "<br>Result: <b>" + item.result + "</b>"
+                    + "<br>Date: " + new Date(item.created_at).toLocaleString()
+                    + "</div>";
+            });
+        }
+
+        document.getElementById("statsContent").innerHTML = html;
+
+    } catch (error) {
+        console.error("History load error:", error);
+        document.getElementById("statsContent").innerHTML =
+            "History load nahi hui. Dobara try karo.";
+    }
+}
+
+async function showLeaderboard() {
+    document.getElementById("statsTitle").innerText = "ONLINE LEADERBOARD";
+    document.getElementById("statsContent").innerHTML = "Leaderboard load ho rahi hai...";
+    document.getElementById("statsPanel").style.display = "block";
+
+    try {
+        var response = await supabaseClient
+            .from("yug_game_results")
+            .select("username, result");
+
+        if (response.error) throw response.error;
+
+        var players = {};
+
+        response.data.forEach(function(item) {
+            var name = item.username || "Player";
+
+            if (!players[name]) {
+                players[name] = {
+                    played: 0,
+                    wins: 0,
+                    losses: 0
+                };
+            }
+
+            players[name].played++;
+
+            if (item.result === "WIN") {
+                players[name].wins++;
+            } else {
+                players[name].losses++;
+            }
+        });
+
+        var ranking = Object.keys(players).map(function(name) {
+            return {
+                name: name,
+                played: players[name].played,
+                wins: players[name].wins,
+                losses: players[name].losses
+            };
+        });
+
+        ranking.sort(function(a, b) {
+            return b.wins - a.wins;
+        });
+
+        var html = "";
+
+        if (ranking.length === 0) {
+            html = "Abhi koi online record nahi hai.";
+        } else {
+            ranking.forEach(function(player, index) {
+                html += "<div style='background:white;padding:10px;margin:8px;border-radius:10px;color:black;'>"
+                    + "<b>" + (index + 1) + ". " + player.name + "</b>"
+                    + "<br>Games: " + player.played
+                    + "<br><span style='color:green;'>Wins: " + player.wins + "</span>"
+                    + "<br><span style='color:red;'>Losses: " + player.losses + "</span>"
+                    + "</div>";
+            });
+        }
+
+        document.getElementById("statsContent").innerHTML = html;
+
+    } catch (error) {
+        console.error("Leaderboard error:", error);
+        document.getElementById("statsContent").innerHTML =
+            "Leaderboard load nahi hui.";
+    }
 }
 function getStats() {
     var username = localStorage.getItem("yugname") || "Player";
