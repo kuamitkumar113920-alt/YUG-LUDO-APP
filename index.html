@@ -493,7 +493,7 @@ async function connectOnlineRoom(roomCode) {
         channel.on("broadcast", { event: "game_state" }, function(message) {
 
             var state = message.payload;
-alert("GAME STATE RECEIVED");
+
             if (!state || !state.playerTokens) return;
 
             function applyState() {
