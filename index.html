@@ -510,6 +510,7 @@ async function connectOnlineRoom(roomCode) {
             function(message) {
                 var state = message.payload;
 console.log("ONLINE MESSAGE RECEIVED:", message.payload);
+alert("MESSAGE RECEIVED: " + JSON.stringify(message.payload));
                 if (!state || gameMode !== "online") return;
 
                 if (!state.playerTokens) return;
