@@ -1161,7 +1161,9 @@ alert("MY COLOR: " + myOnlineColor + " | TURN: " + activeColors[currentPlayer]);
         return;
     }
 
+    if (typeof diceSound === "function") {
     diceSound();
+}
     pendingRoll = true;
 
     document.getElementById("dice").innerHTML = diceNumber;
@@ -1338,7 +1340,9 @@ if (current === homeEntry[color]) {
 }
 
             createBoard()
-            tokenSound();
+           if (typeof tokenSound === "function") {
+    tokenSound();
+}
             moved++;
 
             setTimeout(animateMove, 220);
