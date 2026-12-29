@@ -294,16 +294,8 @@ padding:12px;">Logout</button>
 <h2 style="text-align:center;">YUG LUDO</h2>
 
 <p id="status">Game Start</p>
-<div id="playerNames" style="
-    display:flex;
-    justify-content:space-around;
-    flex-wrap:wrap;
-    gap:8px;
-    margin:10px;
-    font-size:16px;
-    font-weight:bold;
-    text-align:center;
-"></div>
+
+<div id="playerNames" style="display:none;"></div>
 <button onclick="toggleSound()" id="gameSoundButton">
     SOUND: ON
 </button>
@@ -473,9 +465,9 @@ players.forEach(function(player) {
 
     document.getElementById("status").innerHTML =
         "ONLINE GAME STARTED";
-
-    createBoard();
-    showTurn();
+createBoard();
+updatePlayerNames();
+showTurn();
 }
 async function connectOnlineRoom(roomCode) {
     return new Promise(function(resolve, reject) {
@@ -1722,6 +1714,37 @@ board.style.position = "relative";
 
 var centerStar = document.createElement("div");
 centerStar.className = "center-star";
+var homeInfoPositions = {
+    red: { top: "3%", left: "3%" },
+    green: { top: "3%", right: "3%" },
+    yellow: { bottom: "3%", left: "3%" },
+    blue: { bottom: "3%", right: "3%" }
+};
+
+activeColors.forEach(function(color) {
+
+    var info = document.createElement("div");
+    info.className = "home-player-info";
+
+    var position = homeInfoPositions[color];
+
+    Object.assign(info.style, position);
+
+    var photo = playerDisplayPhotos[color] || "";
+    var name = playerDisplayNames[color] || color.toUpperCase();
+
+    if (photo) {
+        var img = document.createElement("img");
+        img.src = photo;
+        info.appendChild(img);
+    }
+
+    var label = document.createElement("span");
+    label.innerText = name;
+    info.appendChild(label);
+
+    board.appendChild(info);
+});
 board.appendChild(centerStar);
 }
 function editProfile() {
