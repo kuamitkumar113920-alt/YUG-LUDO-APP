@@ -1368,6 +1368,16 @@ function updatePlayerNames() {
         box.appendChild(div);
     });
 }
+function nextTurn() {
+    currentPlayer = (currentPlayer + 1) % activeColors.length;
+
+    pendingRoll = false;
+    diceNumber = 0;
+
+    document.getElementById("dice").innerHTML = "0";
+
+    showTurn();
+}
 function rollDice() {
 if (gameMode === "online" &&
     activeColors[currentPlayer] !== myOnlineColor) {
