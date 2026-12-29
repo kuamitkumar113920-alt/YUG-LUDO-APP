@@ -1239,6 +1239,20 @@ async function syncOnlineGame() {
         console.error("ONLINE SYNC ERROR:", error);
     }
 }
+function diceSound() {
+    try {
+        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+
+        var audio = new AudioCtx();
+        audio.resume();
+
+        var osc = audio.createOscillator();
+        var gain = audio.createGain();
+
+        osc.type = "square";
+        osc.frequency.setValueAtTime(500, audio.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(180, audio.currentTime + 0.12);
 function captureSound() {
     
 
