@@ -1141,7 +1141,8 @@ function updatePlayerNames() {
 
         box.appendChild(div);
     });
-}function rollDice() {
+}
+function rollDice() {
 if (gameMode === "online" &&
     activeColors[currentPlayer] !== myOnlineColor) {
     alert("Dusre player ki turn hai!");
@@ -1613,7 +1614,18 @@ if (isInnerHome) {
     cell.classList.add("center-home");
     cell.innerHTML = "";
 }
+var winningColors = {
+    "7,6": "red",
+    "6,7": "green",
+    "7,8": "blue",
+    "8,7": "yellow"
+};
 
+var winningKey = row + "," + col;
+
+if (winningColors[winningKey]) {
+    cell.style.background = winningColors[winningKey];
+}
             var cellKey = row + "," + col;
 
             if (starColors[cellKey]) {
