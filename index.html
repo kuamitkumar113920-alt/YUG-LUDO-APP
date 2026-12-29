@@ -432,6 +432,7 @@ var myOnlineColor = null;
 var onlineGameId = null;
 function startOnlineBoard(players) {
 gameRecorded = false;
+window.gameFinished = false;
     if (!players || players.length < 2) {
         alert("Dusre player ka wait karo!");
         return;
@@ -536,7 +537,16 @@ async function connectOnlineRoom(roomCode) {
         channel.on("broadcast", { event: "chat_message" }, function(message) {
             showOnlineChatMessage(message.payload);
         });
+// WINNER RESULT RECEIVE
+channel.on("broadcast", { event: "game_over" }, function(message) {
 
+    var state = message.payload;
+
+    if (!state || !state.winnerColor) return;
+
+    showWinner(state.winnerColor, true);
+
+});
         channel.subscribe(function(status) {
 
             console.log("ROOM STATUS:", status);
@@ -614,17 +624,29 @@ function showOnlineChatMessage(data) {
     if (!data || !data.message) return;
 
     var messages = document.getElementById("onlineChatMessages");
-
     if (!messages) return;
 
     var line = document.createElement("div");
 
-    line.style.cssText = "padding:5px;margin:4px 0;background:white;border-radius:6px;";
+    line.style.cssText =
+        "padding:5px;margin:4px 0;background:white;border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:5px;";
 
-    line.textContent = data.name + ": " + data.message;
+    var messageText = document.createElement("span");
+    messageText.textContent = data.name + ": " + data.message;
+
+    var deleteButton = document.createElement("button");
+    deleteButton.textContent = "Delete";
+    deleteButton.style.cssText =
+        "background:red;color:white;font-size:12px;padding:4px 7px;margin:0;";
+
+    deleteButton.onclick = function() {
+        line.remove();
+    };
+
+    line.appendChild(messageText);
+    line.appendChild(deleteButton);
 
     messages.appendChild(line);
-
     messages.scrollTop = messages.scrollHeight;
 }
 
@@ -1015,6 +1037,7 @@ async function saveGameResult(winner) {
 }
 
 async function showGameHistory() {
+
     document.getElementById("statsTitle").innerText = "ONLINE GAME HISTORY";
     document.getElementById("statsContent").innerHTML = "History load ho rahi hai...";
     document.getElementById("statsPanel").style.display = "block";
@@ -1027,32 +1050,38 @@ async function showGameHistory() {
 
         if (response.error) throw response.error;
 
-        var history = response.data;
+        var history = response.data || "";
         var html = "";
 
-        if (!history || history.length === 0) {
+        if (history.length === 0) {
             html = "Abhi koi online game record nahi hai.";
         } else {
             history.forEach(function(item, index) {
-                html += "<div style='background:white;padding:10px;margin:8px;border-radius:10px;color:black;'>"
-                    + (index + 1) + ". <b>" + (item.username || "Player") + "</b>"
-                    + "<br>Color: " + (item.player_color || "-")
-                    + "<br>Result: <b>" + item.result + "</b>"
-                    + "<br>Date: " + new Date(item.created_at).toLocaleString()
-                    + "</div>";
+
+                html += `
+                <div style="background:white;padding:10px;margin:8px;border-radius:10px;color:black;">
+                    ${index + 1}. <b>${item.username || "Player"}</b>
+                    <br>Color: ${item.player_color || "-"}
+                    <br>Result: <b>${item.result || "-"}</b>
+                    <br>Date: ${item.created_at ? new Date(item.created_at).toLocaleString() : "-"}
+                </div>`;
             });
         }
 
         document.getElementById("statsContent").innerHTML = html;
 
     } catch (error) {
+
         console.error("History load error:", error);
+
         document.getElementById("statsContent").innerHTML =
-            "History load nahi hui. Dobara try karo.";
+            "<p>History load nahi hui.</p>" +
+            "<p style='color:red'>" + (error.message || "Unknown error") + "</p>" +
+            "<button onclick='showGameHistory()'>RETRY</button>";
     }
 }
-
 async function showLeaderboard() {
+
     document.getElementById("statsTitle").innerText = "ONLINE LEADERBOARD";
     document.getElementById("statsContent").innerHTML = "Leaderboard load ho rahi hai...";
     document.getElementById("statsPanel").style.display = "block";
@@ -1066,7 +1095,8 @@ async function showLeaderboard() {
 
         var players = {};
 
-        response.data.forEach(function(item) {
+        (response.data || []).forEach(function(item) {
+
             var name = item.username || "Player";
 
             if (!players[name]) {
@@ -1081,7 +1111,7 @@ async function showLeaderboard() {
 
             if (item.result === "WIN") {
                 players[name].wins++;
-            } else {
+            } else if (item.result === "LOSE") {
                 players[name].losses++;
             }
         });
@@ -1117,9 +1147,13 @@ async function showLeaderboard() {
         document.getElementById("statsContent").innerHTML = html;
 
     } catch (error) {
+
         console.error("Leaderboard error:", error);
+
         document.getElementById("statsContent").innerHTML =
-            "Leaderboard load nahi hui.";
+            "Leaderboard load nahi hui.<br>" +
+            "<span style='color:red;'>" + (error.message || "Unknown error") + "</span>" +
+            "<br><button onclick='showLeaderboard()'>RETRY</button>";
     }
 }
 function getStats() {
@@ -1334,6 +1368,16 @@ function showTurn() {
         name + " PLAYER TURN";
 
     updatePlayerNames();
+
+    // VIBRATION ONLY WHEN MY TURN STARTS
+    if (gameMode === "online" && color === myOnlineColor) {
+        if (window.lastVibrationTurn !== currentPlayer) {
+            if (navigator.vibrate) {
+                navigator.vibrate([200, 100, 200]);
+            }
+            window.lastVibrationTurn = currentPlayer;
+        }
+    }
 }
 function updatePlayerNames() {
     var box = document.getElementById("playerNames");
@@ -1381,7 +1425,6 @@ function nextTurn() {
 function rollDice() {
 if (gameMode === "online" &&
     activeColors[currentPlayer] !== myOnlineColor) {
-    alert("Dusre player ki turn hai!");
     return;
 }
 
@@ -1723,8 +1766,27 @@ function computerTurn() {
     if (gameMode != "computer" || currentPlayer != 1) return;
     rollDice();
 }
-function showWinner(color) {
-  saveGameResult(color);
+function showWinner(color, fromRemote) {
+
+    if (window.gameFinished) return;
+    window.gameFinished = true;
+
+    if (!fromRemote) {
+        saveGameResult(color);
+
+        if (gameMode === "online" && onlineChannel) {
+            onlineChannel.send({
+                type: "broadcast",
+                event: "game_over",
+                payload: { winnerColor: color }
+            });
+        }
+    }
+
+    var isWinner = gameMode === "online"
+        ? myOnlineColor === color
+        : true;
+
     var celebration = document.createElement("div");
 
     celebration.style.position = "fixed";
@@ -1738,9 +1800,11 @@ function showWinner(color) {
     celebration.style.color = "white";
 
     celebration.innerHTML = `
-        <div style="font-size:65px;">🏆</div>
-        <h1 style="color:gold;font-size:38px;">CONGRATULATIONS!</h1>
-        <h2 style="font-size:30px;">
+        <div style="font-size:65px;">${isWinner ? "🏆" : "😔"}</div>
+        <h1 style="color:${isWinner ? "gold" : "orange"};font-size:38px;">
+            ${isWinner ? "YOU WIN!" : "YOU LOSE!"}
+        </h1>
+        <h2 style="font-size:24px;">
             ${playerDisplayNames[color] || color.toUpperCase()} WINS!
         </h2>
         <div style="font-size:45px;">🎉🎊🎉</div>
@@ -1749,64 +1813,7 @@ function showWinner(color) {
     `;
 
     document.body.appendChild(celebration);
-
-    try {
-        var winAudio = new (window.AudioContext || window.webkitAudioContext)();
-
-        function playWinNote(freq, start, duration) {
-            var oscillator = winAudio.createOscillator();
-            var gain = winAudio.createGain();
-
-            oscillator.frequency.value = freq;
-            gain.gain.setValueAtTime(0.15, winAudio.currentTime + start);
-            gain.gain.exponentialRampToValueAtTime(
-                0.001,
-                winAudio.currentTime + start + duration
-            );
-
-            oscillator.connect(gain);
-            gain.connect(winAudio.destination);
-
-            oscillator.start(winAudio.currentTime + start);
-            oscillator.stop(winAudio.currentTime + start + duration);
-        }
-
-        playWinNote(523, 0, 0.25);
-        playWinNote(659, 0.25, 0.25);
-        playWinNote(784, 0.5, 0.3);
-        playWinNote(1047, 0.8, 0.7);
-    } catch (error) {
-        console.log("Winner sound unavailable");
-    }
-
-    var colors = ["red", "yellow", "lime", "blue", "orange", "pink"];
-
-    for (let i = 0; i < 80; i++) {
-        let confetti = document.createElement("div");
-
-        confetti.style.position = "fixed";
-        confetti.style.left = Math.random() * 100 + "vw";
-        confetti.style.top = "-15px";
-        confetti.style.width = "10px";
-        confetti.style.height = "15px";
-        confetti.style.background =
-            colors[Math.floor(Math.random() * colors.length)];
-        confetti.style.zIndex = "10000";
-
-        document.body.appendChild(confetti);
-
-        confetti.animate([
-            { transform: "translateY(0) rotate(0deg)" },
-            { transform: "translateY(110vh) rotate(720deg)" }
-        ], {
-            duration: 2500 + Math.random() * 2000,
-            iterations: 1
-        });
-
-        setTimeout(function() {
-            confetti.remove();
-        }, 5000);
-    }
+}
 }function createBoard() {
     var board = document.getElementById("board");
     board.innerHTML = "";
