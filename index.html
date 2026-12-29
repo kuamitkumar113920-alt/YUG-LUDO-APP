@@ -1142,6 +1142,7 @@ if (gameMode === "online" &&
     alert("Dusre player ki turn hai!");
     return;
 }
+alert("MY COLOR: " + myOnlineColor + " | TURN: " + activeColors[currentPlayer]);
     if (pendingRoll || isMoving) return;
 
     diceNumber = Math.ceil(Math.random() * 6);
