@@ -2423,8 +2423,16 @@ const supabaseClient = window.supabase.createClient(
 <script>
 var configuration = {
     widgetId: "366c44654a7a353639303035",
-    tokenAuth: "605246TYtjMgmQ5K6b3499a6P1",
-    exposeMethods: true
+    tokenAuth: "605246Ttgv9caE6b34c4bdP1",
+    exposeMethods: true,
+
+    success: function(data) {
+        console.log("MSG91 Success:", data);
+    },
+
+    failure: function(error) {
+        console.error("MSG91 Failure:", error);
+    }
 };
 </script>
 
