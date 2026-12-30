@@ -847,6 +847,16 @@ async function connectOnlineRoom(roomCode) {
 
         onlineChannel = channel;
 
+        // SECOND PLAYER START SIGNAL
+        channel.on("broadcast", { event: "start" }, function(message) {
+
+            var players = message.payload && message.payload.players;
+
+            if (players && players.length >= 2) {
+                startOnlineBoard(players);
+            }
+        });
+
         // GAME TURN SYNC
         channel.on("broadcast", { event: "game_state" }, function(message) {
 
@@ -892,24 +902,25 @@ async function connectOnlineRoom(roomCode) {
         channel.on("broadcast", { event: "chat_message" }, function(message) {
             showOnlineChatMessage(message.payload);
         });
-// WINNER RESULT RECEIVE
-channel.on("broadcast", { event: "game_over" }, function(message) {
 
-    var state = message.payload;
+        // WINNER RESULT RECEIVE
+        channel.on("broadcast", { event: "game_over" }, function(message) {
 
-    if (!state || !state.winnerColor) return;
+            var state = message.payload;
 
-    showWinner(state.winnerColor, true);
+            if (!state || !state.winnerColor) return;
 
-});
+            showWinner(state.winnerColor, true);
+        });
+
         channel.subscribe(function(status) {
 
             console.log("ROOM STATUS:", status);
 
             if (status === "SUBSCRIBED") {
                 alert("ROOM CONNECTED: " + roomCode);
-                resolve(channel);
                 createOnlineChatBox();
+                resolve(channel);
             }
 
             if (
@@ -1060,116 +1071,129 @@ async function quickPlay() {
     }
 
     var username = localStorage.getItem("yugname");
+    var mobile = localStorage.getItem("yugmobile");
 
-    if (localStorage.getItem("yugloggedin") !== "yes" || !username) {
+    if (localStorage.getItem("yugloggedin") !== "yes" || !username || !mobile) {
         alert("Please login first.");
         login();
         return;
     }
 
-    var photoURL = localStorage.getItem("yugphoto") || "";
-    var playerId = localStorage.getItem("yugQuickPlayerId");
+    // Sirf isi account ki photo use hogi
+    var photoURL = localStorage.getItem("yugphoto_" + mobile) || "";
+
+    // Har account ki alag Quick Play ID
+    var playerIdKey = "yugQuickPlayerId_" + mobile;
+    var playerId = localStorage.getItem(playerIdKey);
 
     if (!playerId) {
         playerId = crypto.randomUUID();
-        localStorage.setItem("yugQuickPlayerId", playerId);
+        localStorage.setItem(playerIdKey, playerId);
     }
 
     alert("Random players search ho rahe hain. Wait karo...");
 
-    var result = await supabaseClient.rpc("quick_play_match", {
-        p_player_id: playerId,
-        p_username: username,
-        p_photo_url: photoURL,
-        p_players_needed: Number(choice)
-    });
+    try {
 
-    if (result.error) {
-        alert("Matchmaking error: " + result.error.message);
-        return;
-    }
+        var result = await supabaseClient.rpc("quick_play_match", {
+            p_player_id: playerId,
+            p_username: username,
+            p_photo_url: photoURL,
+            p_players_needed: Number(choice)
+        });
 
-    var matched = result.data.status === "matched";
-    var queueId = result.data.queue_id;
-    var gameId = result.data.game_id;
-    var roomCode = result.data.room_code;
-
-    if (!queueId) {
-        alert("Queue ID nahi mili. Dobara try karo.");
-        return;
-    }
-
-    for (var i = 0; !matched && i < 40; i++) {
-
-        await new Promise(resolve => setTimeout(resolve, 1000));
-
-        var check = await supabaseClient
-            .from("quick_play_queue")
-            .select("*")
-            .eq("id", queueId)
-            .eq("status", "matched")
-            .maybeSingle();
-
-        if (check.error) {
-            alert("Search error: " + check.error.message);
+        if (result.error) {
+            alert("Matchmaking error: " + result.error.message);
             return;
         }
 
-        if (check.data) {
-            matched = true;
-            gameId = check.data.game_id;
-            roomCode = check.data.room_code;
+        var matched = result.data.status === "matched";
+        var queueId = result.data.queue_id;
+        var gameId = result.data.game_id;
+        var roomCode = result.data.room_code;
+
+        if (!queueId) {
+            alert("Queue ID nahi mili. Dobara try karo.");
+            return;
         }
+
+        // Match milte hi aage badhega
+        for (var i = 0; !matched && i < 60; i++) {
+
+            await new Promise(resolve => setTimeout(resolve, 500));
+
+            var check = await supabaseClient
+                .from("quick_play_queue")
+                .select("*")
+                .eq("id", queueId)
+                .eq("status", "matched")
+                .maybeSingle();
+
+            if (check.error) {
+                alert("Search error: " + check.error.message);
+                return;
+            }
+
+            if (check.data) {
+                matched = true;
+                gameId = check.data.game_id;
+                roomCode = check.data.room_code;
+            }
+        }
+
+        if (!matched) {
+            alert("Abhi players nahi mile. Dobara Quick Play try karo.");
+            return;
+        }
+
+        var players = [];
+
+        for (var attempt = 0; attempt < 10; attempt++) {
+
+            var playersResult = await supabaseClient
+                .from("game_players")
+                .select("*")
+                .eq("game_id", gameId)
+                .order("position");
+
+            if (playersResult.error) {
+                alert("Players loading error: " + playersResult.error.message);
+                return;
+            }
+
+            players = playersResult.data || [];
+
+            if (players.length === Number(choice)) {
+                break;
+            }
+
+            await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+
+        if (players.length !== Number(choice)) {
+            alert("Players ki details load nahi hui. Dobara try karo.");
+            return;
+        }
+
+        var me = players.find(p => p.player_id === playerId);
+
+        if (!me) {
+            alert("Tumhara player match mein nahi mila.");
+            return;
+        }
+
+        myOnlineColor = me.color;
+        onlineGameId = gameId;
+        onlineRoomCode = roomCode;
+
+        await connectOnlineRoom(roomCode);
+
+        startOnlineBoard(players);
+
+    } catch (error) {
+        alert("Quick Play error: " + (error.message || error));
     }
-
-    if (!matched) {
-        alert("Abhi players nahi mile. Dobara Quick Play try karo.");
-        return;
-    }
-var players = [];
-
-for (var attempt = 0; attempt < 10; attempt++) {
-
-    var playersResult = await supabaseClient
-        .from("game_players")
-        .select("*")
-        .eq("game_id", gameId)
-        .order("position");
-
-    if (playersResult.error) {
-        alert("Players loading error: " + playersResult.error.message);
-        return;
-    }
-
-    players = playersResult.data || [];
-
-    if (players.length === Number(choice)) {
-        break;
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 1000));
 }
-
-if (players.length !== Number(choice)) {
-    alert("Players ki details load nahi hui. Dobara try karo.");
-    return;
-}
-    var me = players.find(p => p.player_id === playerId);
-
-    if (!me) {
-        alert("Tumhara player match mein nahi mila.");
-        return;
-    }
-
-    myOnlineColor = me.color;
-    onlineGameId = gameId;
-    onlineRoomCode = roomCode;
-
-    await connectOnlineRoom(roomCode);
-
-    startOnlineBoard(players);
-}
-
 async function createRoom() {
     if (!supabaseClient) {
         alert("Supabase connection nahi hai.");
@@ -1184,7 +1208,8 @@ if (localStorage.getItem("yugloggedin") !== "yes" || !username) {
     return;
 }
 
-var photoURL = localStorage.getItem("yugphoto") || "";
+var mobile = localStorage.getItem("yugmobile");
+var photoURL = mobile ? localStorage.getItem("yugphoto_" + mobile) || "" : "";
     var roomCode = Math.random()
         .toString(36)
         .substring(2, 8)
@@ -1258,7 +1283,8 @@ if (localStorage.getItem("yugloggedin") !== "yes" || !username) {
     return;
 }
 
-var photoURL = localStorage.getItem("yugphoto") || "";
+var mobile = localStorage.getItem("yugmobile");
+var photoURL = mobile ? localStorage.getItem("yugphoto_" + mobile) || "" : "";
     try {
         var { data: game, error } = await supabaseClient
             .from("games")
