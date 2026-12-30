@@ -786,8 +786,8 @@ var onlineRoomCode = "";
 var myOnlineColor = null;
 var onlineGameId = null;
 function startOnlineBoard(players) {
-gameRecorded = false;
 window.gameFinished = false;
+gameRecorded = false;
     if (!players || players.length < 2) {
         alert("Dusre player ka wait karo!");
         return;
@@ -857,48 +857,39 @@ async function connectOnlineRoom(roomCode) {
             }
         });
 
-        // GAME TURN SYNC
-        channel.on("broadcast", { event: "game_state" }, function(message) {
+      // GAME TURN SYNC
+channel.on("broadcast", { event: "game_state" }, function(message) {
 
-            var state = message.payload;
+    var state = message.payload;
 
-            if (!state || !state.playerTokens) return;
+    if (!state || !state.playerTokens) return;
 
-            function applyState() {
+    console.log("RECEIVED TURN:", state.currentPlayer);
 
-                if (gameMode !== "online") {
-                    setTimeout(applyState, 200);
-                    return;
-                }
+    if (gameMode !== "online") return;
 
-                if (state.updatedAt && window.lastOnlineUpdate &&
-                    state.updatedAt <= window.lastOnlineUpdate) {
-                    return;
-                }
+    playerTokens = JSON.parse(
+        JSON.stringify(state.playerTokens)
+    );
 
-                window.lastOnlineUpdate = state.updatedAt || Date.now();
+    currentPlayer = Number(state.currentPlayer);
+    diceNumber = Number(state.diceNumber);
+    sixCount = Number(state.sixCount);
+    pendingRoll = state.pendingRoll;
+    isMoving = false;
 
-                playerTokens = JSON.parse(
-                    JSON.stringify(state.playerTokens)
-                );
+    createBoard();
+    showTurn();
 
-                currentPlayer = state.currentPlayer;
-                diceNumber = state.diceNumber;
-                sixCount = state.sixCount;
-                pendingRoll = state.pendingRoll;
-                isMoving = false;
+    var dice = document.getElementById("dice");
 
-                createBoard();
-                showTurn();
+    if (dice) {
+        dice.innerHTML = diceNumber || "🎲";
+    }
 
-                var dice = document.getElementById("dice");
-                if (dice) dice.innerHTML = diceNumber || "🎲";
-            }
+    console.log("TURN UPDATED:", currentPlayer);
 
-            applyState();
-        });
-
-        // CHAT MESSAGE RECEIVE
+});        // CHAT MESSAGE RECEIVE
         channel.on("broadcast", { event: "chat_message" }, function(message) {
             showOnlineChatMessage(message.payload);
         });
@@ -1713,7 +1704,10 @@ var safeCells = [
 ];
 
 function startgame(players) {
-gameRecorded = false;
+
+    gameRecorded = false;
+    window.gameFinished = false;
+
     if (localStorage.getItem("yugloggedin") !== "yes") {
         alert("Please Login First");
         login();
@@ -1751,6 +1745,7 @@ playerDisplayNames = {};
 }
 
 function showTurn() {
+
     var color = activeColors[currentPlayer];
     var name = playerDisplayNames[color] || color.toUpperCase();
 
@@ -1759,14 +1754,13 @@ function showTurn() {
 
     updatePlayerNames();
 
-    // VIBRATION ONLY WHEN MY TURN STARTS
+    // MY TURN VIBRATION
     if (gameMode === "online" && color === myOnlineColor) {
-        if (window.lastVibrationTurn !== currentPlayer) {
-            if (navigator.vibrate) {
-                navigator.vibrate([200, 100, 200]);
-            }
-            window.lastVibrationTurn = currentPlayer;
+
+        if (navigator.vibrate) {
+            navigator.vibrate([300, 150, 300]);
         }
+
     }
 }
 function updatePlayerNames() {
@@ -1803,14 +1797,20 @@ function updatePlayerNames() {
     });
 }
 function nextTurn() {
-    currentPlayer = (currentPlayer + 1) % activeColors.length;
+
+    currentPlayer =
+        (currentPlayer + 1) % activeColors.length;
 
     pendingRoll = false;
     diceNumber = 0;
+    sixCount = 0;
+    isMoving = false;
 
     document.getElementById("dice").innerHTML = "0";
 
     showTurn();
+
+    syncOnlineGame();
 }
 function rollDice() {
 if (gameMode === "online" &&
@@ -1828,13 +1828,22 @@ if (gameMode === "online" &&
         sixCount = 0;
     }
 
-    if (sixCount == 3) {
-        sixCount = 0;
-        pendingRoll = false;
-        nextTurn();
-        syncOnlineGame();
-        return;
-    }
+  if (sixCount >= 3) {
+
+    sixCount = 0;
+    pendingRoll = false;
+    diceNumber = 0;
+
+    document.getElementById("dice").innerHTML = "0";
+
+    document.getElementById("status").innerHTML =
+        activeColors[currentPlayer].toUpperCase() +
+        " THREE SIXES! TURN LOST";
+
+    nextTurn();
+
+    return;
+}
 
     if (typeof diceSound === "function") {
     diceSound();
@@ -1881,8 +1890,8 @@ if (gameMode === "online" &&
     }
 }
 async function syncOnlineGame() {
-    if (gameMode !== "online" || !onlineChannel) {
 
+    if (gameMode !== "online" || !onlineChannel) {
         console.log("SYNC NOT READY");
         return;
     }
@@ -1896,6 +1905,8 @@ async function syncOnlineGame() {
         updatedAt: Date.now()
     };
 
+    console.log("SENDING TURN:", currentPlayer);
+
     try {
 
         var result = await onlineChannel.send({
@@ -1904,14 +1915,10 @@ async function syncOnlineGame() {
             payload: gameState
         });
 
-        console.log("GAME STATE SENT:", result, gameState);
-
-        if (result !== "ok") {
-            console.error("GAME STATE SEND FAILED:", result);
-        }
+        console.log("TURN SENT:", result, currentPlayer);
 
     } catch (error) {
-        console.error("ONLINE SYNC ERROR:", error);
+        console.error("TURN SYNC ERROR:", error);
     }
 }
 function diceSound() {
@@ -2122,7 +2129,8 @@ function moveSelected(index) {
     }
 
     animateMove();
-}function captureTokens(color, position) 
+}
+function captureTokens(color, position) 
 {
     var coordinate = allPaths[color][position];
     var key = coordinate[0] + "," + coordinate[1];
@@ -2173,10 +2181,9 @@ function showWinner(color, fromRemote) {
         }
     }
 
-    var isWinner = gameMode === "online"
-        ? myOnlineColor === color
-        : true;
-
+  var isWinner = gameMode === "online"
+    ? myOnlineColor === color
+    : color === "red";
     var celebration = document.createElement("div");
 
     celebration.style.position = "fixed";
