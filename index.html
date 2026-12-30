@@ -373,6 +373,9 @@ padding:12px;">Logout</button>
     <button onclick="loginYugAccount()">
         Login
     </button>
+<button type="button" onclick="showForgotPassword()">
+Forgot Password?
+</button>SSSForgot OTP Function Started
 
     <br><br>
 
@@ -647,7 +650,6 @@ function showForgotPassword() {
 }
 
 function sendForgotOtp() {
-alert("Forgot OTP Function Started");
     yugForgotMobile = document.getElementById("forgotmobile").value.trim();
 
     if (!/^[0-9]{10}$/.test(yugForgotMobile)) {
