@@ -107,6 +107,9 @@ p {
     z-index: 1;
 }
 .star {
+color: black;
+    font-size: 18px;
+}
     #dice {
     width: 70px;
     height: 70px;
@@ -126,9 +129,7 @@ p {
     font-weight: bold;
     transform: perspective(200px) rotateX(8deg) rotateY(-8deg);
 }
-    color: black;
-    font-size: 18px;
-}
+    
 .token-slot {
     width: 32px;
     height: 32px;
@@ -233,6 +234,7 @@ body {
     width: 92%;
 }
 </style>
+</head>
 <body>
 <h1>YUG</h1>
 <p>Welcome to Yug</p>
@@ -306,29 +308,121 @@ padding:12px;">Logout</button>
 <button onclick="rollDice()">🎲 Roll Dice</button>
 
 <h2 id="dice" onclick="rollDice()" style="text-align:center; cursor:pointer;">🎲</h2>
-
-</div><div id="registerform"
-style="display:none;">
-<h2>YUG Register</h2>
-<input type="text" id="regname"
-placeholder="Enter Name">
-<input type="password" id="regpass"
- placeholder="Create Password">
-<input type="tel" id="regmobile"
- placeholder="Enter Mobile Number">
-<button onclick="saveRegister()">Register</button>
 </div>
-<div id="loginform"
-style="display:none;">
-<h2>YUG Login</h2>
-<input type="text"
-id="username"
-placeholder="Enter Username">
+<div id="registerform" style="display:none;">
+
+    <h2>YUG Register</h2>
+
+    <input type="text" id="regname"
+    placeholder="Enter Name">
+
     <br><br>
-<input type="Password" id="password"
-placeholder="Enter Password">
-   <br><br>
-<button onclick="checklogin()">submit</button>
+
+    <input type="tel" id="regmobile"
+    placeholder="10 Digit Mobile Number">
+
+    <br><br>
+
+    <input type="password" id="regpassword"
+    placeholder="Create Password (Min 8 Characters)">
+
+    <br><br>
+
+    <button onclick="saveRegister()">
+        Send OTP
+    </button>
+
+    <br><br>
+
+    <input type="text" id="regotp"
+    placeholder="Enter OTP"
+    maxlength="6"
+    style="display:none;">
+
+    <br><br>
+
+    <button id="verifyRegisterBtn"
+    onclick="verifyYugOtp('register')"
+    style="display:none;">
+        Verify OTP & Register
+    </button>
+
+    <button id="resendRegisterBtn"
+    onclick="sendYugOtp()"
+    style="display:none;">
+        Resend OTP
+    </button>
+
+</div>
+
+
+<div id="loginform" style="display:none;">
+
+    <h2>YUG Login</h2>
+
+    <input type="tel" id="loginmobile"
+    placeholder="Registered Mobile Number">
+
+    <br><br>
+
+    <input type="password" id="loginpassword"
+    placeholder="Enter Password">
+
+    <br><br>
+
+    <button onclick="loginYugAccount()">
+        Login
+    </button>
+
+    <br><br>
+
+    <button onclick="showForgotPassword()">
+        Forgot Password?
+    </button>
+
+</div>
+
+
+<div id="forgotform" style="display:none;">
+
+    <h2>Reset Password</h2>
+
+    <input type="tel" id="forgotmobile"
+    placeholder="Registered Mobile Number">
+
+    <br><br>
+
+    <button onclick="sendForgotOtp()">
+        Send OTP
+    </button>
+
+    <br><br>
+
+    <input type="text" id="forgototp"
+    placeholder="Enter OTP"
+    maxlength="6"
+    style="display:none;">
+
+    <br><br>
+
+    <input type="password" id="newpassword"
+    placeholder="Enter New Password"
+    style="display:none;">
+
+    <br><br>
+
+    <button id="verifyForgotBtn"
+    onclick="verifyForgotOtp()"
+    style="display:none;">
+        Verify OTP & Reset Password
+    </button>
+
+    <button id="resendForgotBtn"
+    onclick="resendForgotOtp()"
+    style="display:none;">
+        Resend OTP
+    </button>
+
 </div>
 <script>
 function register() {
@@ -345,49 +439,300 @@ function login() {
     document.getElementById("ludoboard").style.display = "none";
 }
 
-function saveRegister() {
-    var name = document.getElementById("regname").value.trim();
-    var pass = document.getElementById("regpass").value;
-    var mobile = document.getElementById("regmobile").value.trim();
+var yugOtpReqId = null;
+var yugPendingPassword = "";
+var yugForgotMobile = "";
 
-    if (!name || pass.length < 6 || !/^[0-9]{10}$/.test(mobile)) {
-        alert("Enter valid details");
+async function callYugAccount(action, data) {
+    var result = await supabaseClient.functions.invoke(
+        "yug-otp-verify",
+        { body: { action: action, ...data } }
+    );
+
+    if (result.error) {
+        throw new Error(result.data?.message || result.error.message);
+    }
+
+    if (!result.data || !result.data.success) {
+        throw new Error(result.data?.message || "Request failed");
+    }
+
+    return result.data;
+}
+
+async function saveRegister() {
+    var name = document.getElementById("regname").value.trim();
+    var mobile = document.getElementById("regmobile").value.trim();
+    var password = document.getElementById("regpassword").value;
+
+    if (!name || !/^[0-9]{10}$/.test(mobile)) {
+        alert("Sahi naam aur 10 digit mobile number dalo.");
         return;
     }
 
-    localStorage.setItem("yugname", name);
-    localStorage.setItem("yugpass", pass);
-    localStorage.setItem("yugmobile", mobile);
+    if (password.length < 8) {
+        alert("Password kam se kam 8 characters ka hona chahiye.");
+        return;
+    }
 
-    alert("Registration Successful");
-document.getElementById("profileName").innerHTML = name;
-    login();
+    if (typeof window.sendOtp !== "function") {
+        alert("OTP system load nahi hua. Page refresh karo.");
+        return;
+    }
+
+    yugPendingPassword = password;
+    localStorage.setItem("yugPendingName", name);
+    localStorage.setItem("yugPendingMobile", mobile);
+
+    window.sendOtp(
+        "91" + mobile,
+        function(data) {
+            yugOtpReqId = data.message;
+
+            document.getElementById("regotp").style.display = "block";
+            document.getElementById("verifyRegisterBtn").style.display = "block";
+            document.getElementById("resendRegisterBtn").style.display = "block";
+
+            alert("OTP bhej diya gaya hai.");
+        },
+        function(error) {
+            console.log(error);
+            alert("OTP nahi bheja gaya. Dobara koshish karo.");
+        }
+    );
 }
 
-function checklogin() {
-    var name = document.getElementById("username").value;
-    var pass = document.getElementById("password").value;
+function sendYugOtp() {
+    if (!yugOtpReqId) {
+        alert("Pehle Send OTP karo.");
+        return;
+    }
 
-    if (name == localStorage.getItem("yugname") &&
-        pass == localStorage.getItem("yugpass")) {
+    window.retryOtp(
+        null,
+        function() {
+            alert("OTP dobara bhej diya gaya hai.");
+        },
+        function(error) {
+            console.log(error);
+            alert("OTP dobara nahi bheja gaya.");
+        },
+        yugOtpReqId
+    );
+}
 
+async function verifyYugOtp(type) {
+    var otp = document.getElementById("regotp").value.trim();
+
+    if (!/^[0-9]{4,6}$/.test(otp)) {
+        alert("Sahi OTP dalo.");
+        return;
+    }
+
+    if (!yugOtpReqId || typeof window.verifyOtp !== "function") {
+        alert("Pehle OTP bhejo.");
+        return;
+    }
+
+    window.verifyOtp(
+        otp,
+        async function(data) {
+            try {
+                var accessToken = typeof data.message === "string"
+                    ? data.message
+                    : data.message?.["access-token"] ||
+                      data.message?.accessToken ||
+                      data.message?.token;
+
+                if (!accessToken) {
+                    alert("OTP access token nahi mila.");
+                    return;
+                }
+
+                var name = localStorage.getItem("yugPendingName");
+                var mobile = localStorage.getItem("yugPendingMobile");
+
+                await callYugAccount("register", {
+                    accessToken: accessToken,
+                    username: name,
+                    mobile: mobile,
+                    password: yugPendingPassword
+                });
+
+                localStorage.setItem("yugname", name);
+                localStorage.setItem("yugmobile", mobile);
+                localStorage.setItem("yugloggedin", "yes");
+
+                yugPendingPassword = "";
+                alert("Registration successful!");
+                location.reload();
+
+            } catch (error) {
+                console.log(error);
+                alert(error.message || "Registration failed.");
+            }
+        },
+        function(error) {
+            console.log(error);
+            alert("Galat OTP ya OTP expire ho gaya.");
+        },
+        yugOtpReqId
+    );
+}
+
+async function loginYugAccount() {
+    var mobile = document.getElementById("loginmobile").value.trim();
+    var password = document.getElementById("loginpassword").value;
+
+    if (!/^[0-9]{10}$/.test(mobile) || !password) {
+        alert("Sahi mobile number aur password dalo.");
+        return;
+    }
+
+    try {
+        var result = await callYugAccount("login", {
+            mobile: mobile,
+            password: password
+        });
+
+        localStorage.setItem("yugname", result.username);
+        localStorage.setItem("yugmobile", result.mobile);
         localStorage.setItem("yugloggedin", "yes");
-document.getElementById("profileName").innerHTML =
-    localStorage.getItem("yugname");
-document.getElementById("playerProfile").style.display = "block";
-var savedPhoto = localStorage.getItem("yugphoto");
 
-if (savedPhoto) {
-    document.getElementById("profilePhoto").src = savedPhoto;
-    document.getElementById("profilePhoto").style.display = "block";
-}
-        document.getElementById("loginform").style.display = "none";
-        document.getElementById("ludomenu").style.display = "block";
-    } else {
-        alert("Wrong Username or Password");
+        alert("Login successful!");
+        location.reload();
+
+    } catch (error) {
+        alert(error.message || "Login failed.");
     }
 }
 
+function showForgotPassword() {
+    document.getElementById("loginform").style.display = "none";
+    document.getElementById("registerform").style.display = "none";
+    document.getElementById("forgotform").style.display = "block";
+
+    document.getElementById("forgototp").style.display = "none";
+    document.getElementById("newpassword").style.display = "none";
+    document.getElementById("verifyForgotBtn").style.display = "none";
+    document.getElementById("resendForgotBtn").style.display = "none";
+}
+
+function sendForgotOtp() {
+    yugForgotMobile = document.getElementById("forgotmobile").value.trim();
+
+    if (!/^[0-9]{10}$/.test(yugForgotMobile)) {
+        alert("10 digit registered mobile number dalo.");
+        return;
+    }
+
+    if (typeof window.sendOtp !== "function") {
+        alert("OTP system load nahi hua. Page refresh karo.");
+        return;
+    }
+
+    yugOtpReqId = null;
+
+    window.sendOtp(
+        "91" + yugForgotMobile,
+        function(data) {
+            yugOtpReqId = data.message;
+
+            document.getElementById("forgototp").style.display = "block";
+            document.getElementById("newpassword").style.display = "block";
+            document.getElementById("verifyForgotBtn").style.display = "block";
+            document.getElementById("resendForgotBtn").style.display = "block";
+
+            alert("Password reset OTP bhej diya gaya hai.");
+        },
+        function(error) {
+            console.log(error);
+            alert("OTP nahi bheja gaya.");
+        }
+    );
+}
+
+function resendForgotOtp() {
+    if (!yugOtpReqId) {
+        alert("Pehle Send OTP karo.");
+        return;
+    }
+
+    window.retryOtp(
+        null,
+        function() {
+            alert("OTP dobara bhej diya gaya hai.");
+        },
+        function(error) {
+            console.log(error);
+            alert("OTP dobara nahi bheja gaya.");
+        },
+        yugOtpReqId
+    );
+}
+
+function verifyForgotOtp() {
+    var otp = document.getElementById("forgototp").value.trim();
+    var newPassword = document.getElementById("newpassword").value;
+
+    if (!/^[0-9]{4,6}$/.test(otp)) {
+        alert("Sahi OTP dalo.");
+        return;
+    }
+
+    if (newPassword.length < 8) {
+        alert("Naya password kam se kam 8 characters ka hona chahiye.");
+        return;
+    }
+
+    if (!yugOtpReqId || typeof window.verifyOtp !== "function") {
+        alert("Pehle OTP bhejo.");
+        return;
+    }
+
+    window.verifyOtp(
+        otp,
+        async function(data) {
+            try {
+                var accessToken = typeof data.message === "string"
+                    ? data.message
+                    : data.message?.["access-token"] ||
+                      data.message?.accessToken ||
+                      data.message?.token;
+
+                if (!accessToken) {
+                    alert("OTP access token nahi mila.");
+                    return;
+                }
+
+                await callYugAccount("reset_password", {
+                    accessToken: accessToken,
+                    mobile: yugForgotMobile,
+                    password: newPassword
+                });
+
+                alert("Password successfully change ho gaya. Ab login karo.");
+
+                document.getElementById("forgotform").style.display = "none";
+                document.getElementById("loginform").style.display = "block";
+
+                document.getElementById("loginmobile").value = yugForgotMobile;
+                document.getElementById("loginpassword").value = "";
+                document.getElementById("forgototp").value = "";
+                document.getElementById("newpassword").value = "";
+
+            } catch (error) {
+                console.log(error);
+                alert(error.message || "Password reset failed.");
+            }
+        },
+        function(error) {
+            console.log(error);
+            alert("Galat OTP ya OTP expire ho gaya.");
+        },
+        yugOtpReqId
+    );
+}
 function logout() {
     localStorage.removeItem("yugloggedin");
     document.getElementById("loginform").style.display = "none";
@@ -771,6 +1116,9 @@ async function quickPlay() {
         alert("Abhi players nahi mile. Dobara Quick Play try karo.");
         return;
     }
+var players = [];
+
+for (var attempt = 0; attempt < 10; attempt++) {
 
     var playersResult = await supabaseClient
         .from("game_players")
@@ -779,17 +1127,23 @@ async function quickPlay() {
         .order("position");
 
     if (playersResult.error) {
-        alert(playersResult.error.message);
+        alert("Players loading error: " + playersResult.error.message);
         return;
     }
 
-    var players = playersResult.data || [];
+    players = playersResult.data || [];
 
-    if (players.length !== Number(choice)) {
-        alert("Players ki details abhi load nahi hui. Dobara try karo.");
-        return;
+    if (players.length === Number(choice)) {
+        break;
     }
 
+    await new Promise(resolve => setTimeout(resolve, 1000));
+}
+
+if (players.length !== Number(choice)) {
+    alert("Players ki details load nahi hui. Dobara try karo.");
+    return;
+}
     var me = players.find(p => p.player_id === playerId);
 
     if (!me) {
@@ -1111,7 +1465,7 @@ async function showLeaderboard() {
 
             if (item.result === "WIN") {
                 players[name].wins++;
-            } else if (item.result === "LOSE") {
+            } else if (item.result === "LOSS") {
                 players[name].losses++;
             }
         });
@@ -1812,9 +2166,10 @@ function showWinner(color, fromRemote) {
         <button onclick="location.reload()">HOME</button>
     `;
 
-    document.body.appendChild(celebration);
+document.body.appendChild(celebration);
 }
-}function createBoard() {
+
+function createBoard() {
     var board = document.getElementById("board");
     board.innerHTML = "";
 
@@ -2065,5 +2420,19 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 </script>
+<script>
+var configuration = {
+    widgetId: "366c44654a7a353639303035",
+    tokenAuth: "605246TYtjMgmQ5K6b3499a6P1",
+    exposeMethods: true
+};
+</script>
+
+<script
+type="text/javascript"
+onload="initSendOTP(configuration)"
+src="https://verify.msg91.com/otp-provider.js">
+</script>
 </body>
+
 </html>
