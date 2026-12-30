@@ -244,7 +244,7 @@ padding:12px;">Logout</button>
 <button onclick="register()">Register Now</button>
 <button onclick="login()">Login Now</button>
 <button onclick="playgame()">Play Game</button>
-<button>Send Money</button>
+<button onclick="openWallet()">Send Money</button>
 <div id="game"></div>
 <div id="ludomenu" style="display:none;">
 <h2>YUG LUDO</h2>
@@ -376,9 +376,7 @@ padding:12px;">Logout</button>
 
     <br><br>
 
-    <button onclick="showForgotPassword()">
-        Forgot Password?
-    </button>
+   
 
 </div>
 
@@ -398,13 +396,13 @@ padding:12px;">Logout</button>
 
     <br><br>
 
-    <input type="text" id="forgototp"
-    placeholder="Enter OTP"
-    maxlength="6"
-    style="display:none;">
+   
+ <input type="text" id="forgototp"
+placeholder="Enter OTP"
+maxlength="6"
+style="display:none;">
 
-    <br><br>
-
+<br><br>
     <input type="password" id="newpassword"
     placeholder="Enter New Password"
     style="display:none;">
@@ -444,8 +442,8 @@ var yugPendingPassword = "";
 var yugForgotMobile = "";
 
 async function callYugAccount(action, data) {
-    var result = await supabaseClient.functions.invoke(
-        "yug-otp-verify",
+   var result = await window.supabaseClient.functions.invoke(
+        "yug-account",
         { body: { action: action, ...data } }
     );
 
@@ -473,6 +471,7 @@ async function callYugAccount(action, data) {
 }
 
 async function saveRegister() {
+console.log("REGISTER BUTTON CLICKED");
     var name = document.getElementById("regname").value.trim();
     var mobile = document.getElementById("regmobile").value.trim();
     var password = document.getElementById("regpassword").value;
@@ -488,8 +487,10 @@ async function saveRegister() {
     }
 
     if (typeof window.sendOtp !== "function") {
-        alert("OTP system load nahi hua. Page refresh karo.");
-        return;
+       alert("OTP system load nahi hua. Chrome Console check karna hoga.");
+console.log("sendOtp:", window.sendOtp);
+console.log("configuration:", configuration);
+return;
     }
 
     yugPendingPassword = password;
@@ -569,6 +570,17 @@ async function verifyYugOtp(type) {
                     mobile: mobile,
                     password: yugPendingPassword
                 });
+var loginResult = await callYugAccount("login", {
+    mobile: mobile,
+    password: yugPendingPassword
+});
+
+if (!loginResult.sessionToken) {
+    alert("Wallet session nahi mila. Dobara login karo.");
+    return;
+}
+
+localStorage.setItem("yugWalletToken", loginResult.sessionToken);
 
                 localStorage.setItem("yugname", name);
                 localStorage.setItem("yugmobile", mobile);
@@ -608,6 +620,12 @@ async function loginYugAccount() {
         localStorage.setItem("yugname", result.username);
         localStorage.setItem("yugmobile", result.mobile);
         localStorage.setItem("yugloggedin", "yes");
+if (!result.sessionToken) {
+    alert("Wallet session nahi mila. Login dobara karo.");
+    return;
+}
+
+localStorage.setItem("yugWalletToken", result.sessionToken);
 localStorage.setItem("yugActivePhotoKey", "yugphoto_" + result.mobile);
         alert("Login successful!");
         location.reload();
@@ -629,6 +647,7 @@ function showForgotPassword() {
 }
 
 function sendForgotOtp() {
+alert("Forgot OTP Function Started");
     yugForgotMobile = document.getElementById("forgotmobile").value.trim();
 
     if (!/^[0-9]{10}$/.test(yugForgotMobile)) {
@@ -745,6 +764,7 @@ function verifyForgotOtp() {
 }
 function logout() {
     localStorage.removeItem("yugloggedin");
+localStorage.removeItem("yugWalletToken");
     document.getElementById("loginform").style.display = "none";
     document.getElementById("registerform").style.display = "none";
     document.getElementById("ludomenu").style.display = "none";
@@ -2470,7 +2490,10 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
+
+window.supabaseClient = supabaseClient;
 </script>
+
 <script>
 var configuration = {
   widgetId: "366c44654a7a353639303035",
@@ -2486,11 +2509,32 @@ var configuration = {
     }
 };
 </script>
+<script>
+async function openWallet() {
+alert("Wallet button working!");
+    if (localStorage.getItem("yugloggedin") !== "yes") {
+        alert("Pehle Login karo!");
+        return;
+    }
 
+    var token = localStorage.getItem("yugWalletToken");
+
+    if (!token) {
+        alert("Wallet session nahi mila. Logout karke dobara Login karo.");
+        return;
+    }
+
+    alert(
+        "YUG WALLET\n\n" +
+        "Mobile: " + localStorage.getItem("yugmobile") +
+        "\n\nWallet connection agle step mein complete hoga."
+    );
+}
+</script>
 <script
-type="text/javascript"
-onload="initSendOTP(configuration)"
-src="https://verify.msg91.com/otp-provider.js">
+src="https://verify.msg91.com/otp-provider.js"
+onload="console.log('MSG91 loaded'); initSendOTP(configuration);"
+onerror="console.error('MSG91 provider load failed');">
 </script>
 </body>
 
