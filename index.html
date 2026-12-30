@@ -532,7 +532,64 @@ function sendYugOtp() {
         yugOtpReqId
     );
 }
+async function verifyYugOtp(type) {
+    var otp = document.getElementById("regotp").value.trim();
 
+    if (!/^[0-9]{4,6}$/.test(otp)) {
+        alert("Sahi OTP dalo.");
+        return;
+    }
+
+    if (!yugOtpReqId || typeof window.verifyOtp !== "function") {
+        alert("Pehle OTP bhejo.");
+        return;
+    }
+
+    window.verifyOtp(
+        otp,
+        async function(data) {
+            try {
+                var accessToken = typeof data.message === "string"
+                    ? data.message
+                    : data.message?.["access-token"] ||
+                      data.message?.accessToken ||
+                      data.message?.token;
+
+                if (!accessToken) {
+                    alert("OTP access token nahi mila.");
+                    return;
+                }
+
+                var name = localStorage.getItem("yugPendingName");
+                var mobile = localStorage.getItem("yugPendingMobile");
+
+                await callYugAccount("register", {
+                    accessToken: accessToken,
+                    username: name,
+                    mobile: mobile,
+                    password: yugPendingPassword
+                });
+
+                localStorage.setItem("yugname", name);
+                localStorage.setItem("yugmobile", mobile);
+                localStorage.setItem("yugloggedin", "yes");
+
+                yugPendingPassword = "";
+                alert("Registration successful!");
+                location.reload();
+
+            } catch (error) {
+                console.log(error);
+                alert(error.message || "Registration failed.");
+            }
+        },
+        function(error) {
+            console.log(error);
+            alert("Galat OTP ya OTP expire ho gaya.");
+        },
+        yugOtpReqId
+    );
+}
 async function loginYugAccount() {
     var mobile = document.getElementById("loginmobile").value.trim();
     var password = document.getElementById("loginpassword").value;
@@ -2375,7 +2432,7 @@ const supabaseClient = window.supabase.createClient(
 </script>
 <script>
 var configuration = {
-    widgetId: "366c44654a7a353639303035",
+  widgetId: "366c44654a7a353639303035",
     tokenAuth: "605246Ttgv9caE6b34c4bdP1",
     exposeMethods: true,
 
