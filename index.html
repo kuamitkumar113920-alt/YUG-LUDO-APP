@@ -608,7 +608,7 @@ async function loginYugAccount() {
         localStorage.setItem("yugname", result.username);
         localStorage.setItem("yugmobile", result.mobile);
         localStorage.setItem("yugloggedin", "yes");
-
+localStorage.setItem("yugActivePhotoKey", "yugphoto_" + result.mobile);
         alert("Login successful!");
         location.reload();
 
@@ -2388,17 +2388,24 @@ function editProfile() {
 }
 window.onload = function() {
     var savedName = localStorage.getItem("yugname");
-var savedPhoto = localStorage.getItem("yugphoto");
+    var mobile = localStorage.getItem("yugmobile");
 
-if (savedPhoto) {
-    document.getElementById("profilePhoto").src = savedPhoto;
-    document.getElementById("profilePhoto").style.display = "block";
-}
+    var photoKey = mobile ? "yugphoto_" + mobile : "yugphoto";
+    var savedPhoto = localStorage.getItem(photoKey);
+
+    if (savedPhoto) {
+        document.getElementById("profilePhoto").src = savedPhoto;
+        document.getElementById("profilePhoto").style.display = "block";
+    } else {
+        document.getElementById("profilePhoto").src = "";
+        document.getElementById("profilePhoto").style.display = "none";
+    }
 
     if (savedName) {
         document.getElementById("profileName").innerHTML = savedName;
     }
 };
+
 document.getElementById("photoInput").addEventListener("change", function() {
     var file = this.files[0];
 
@@ -2408,16 +2415,17 @@ document.getElementById("photoInput").addEventListener("change", function() {
 
     reader.onload = function(e) {
         var photo = e.target.result;
+        var mobile = localStorage.getItem("yugmobile");
+        var photoKey = mobile ? "yugphoto_" + mobile : "yugphoto";
 
         document.getElementById("profilePhoto").src = photo;
         document.getElementById("profilePhoto").style.display = "block";
 
-        localStorage.setItem("yugphoto", photo);
+        localStorage.setItem(photoKey, photo);
     };
 
     reader.readAsDataURL(file);
 });
-
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
