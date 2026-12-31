@@ -245,6 +245,7 @@ padding:12px;">Logout</button>
 <button onclick="login()">Login Now</button>
 <button onclick="playgame()">Play Game</button>
 <button onclick="openWallet()">Send Money</button>
+<button onclick="openAdminPanel()">ADMIN PANEL</button>
 <div id="game"></div>
 <div id="ludomenu" style="display:none;">
 <h2>YUG LUDO</h2>
@@ -2639,13 +2640,69 @@ async function openWallet() {
         alert("Wallet Error: " + error.message);
     }
 }
+// YUG ADMIN PANEL
+async function openAdminPanel() {
+
+    if (localStorage.getItem("yugloggedin") !== "yes") {
+        alert("Pehle Admin Account se Login karo!");
+        return;
+    }
+
+    var mobile = localStorage.getItem("yugmobile");
+    var token = localStorage.getItem("yugWalletToken");
+
+    if (!mobile || !token) {
+        alert("Login session nahi mila. Dobara Login karo.");
+        return;
+    }
+
+    try {
+
+        var result = await callYugAccount(
+            "admin_earnings_summary",
+            {
+                mobile: mobile,
+                sessionToken: token
+            }
+        );
+
+        var total = (
+            Number(result.totalEarningsPaise || 0) / 100
+        ).toFixed(2);
+
+        var paid = (
+            Number(result.paidWithdrawalsPaise || 0) / 100
+        ).toFixed(2);
+
+        var reserved = (
+            Number(result.reservedWithdrawalsPaise || 0) / 100
+        ).toFixed(2);
+
+        var available = (
+            Number(result.availableBalancePaise || 0) / 100
+        ).toFixed(2);
+
+        alert(
+            "YUG ADMIN DASHBOARD\n\n" +
+            "Total Earnings: Rs. " + total + "\n\n" +
+            "Paid Withdrawals: Rs. " + paid + "\n\n" +
+            "Pending Withdrawals: Rs. " + reserved + "\n\n" +
+            "Available Balance: Rs. " + available
+        );
+
+    } catch (error) {
+
+        alert("Admin Panel Error: " + error.message);
+
+    }
+}
 </script>
-<script
+<script>
 src="https://verify.msg91.com/otp-provider.js"
 onload="console.log('MSG91 loaded'); initSendOTP(configuration);"
 onerror="console.error('MSG91 provider load failed');">
 </script>
-<script>
+<script
 var yugCoinCheckRunning = false;
 
 async function checkReceivedCoins() {
