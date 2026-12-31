@@ -284,14 +284,14 @@ padding:12px;">Logout</button>
 <button onclick="register()">Register Now</button>
 <button onclick="login()">Login Now</button>
 <button onclick="playgame()">Play Game</button>
-<button onclick="openWallet()"
-style="width:180px;padding:12px;margin:5px;">
-💰 SEND YUG COINS
+<button type="button" onclick="openSendMoney()"
+style="width:180px;padding:12px;margin:8px;background:#008cff;color:white;font-weight:bold;">
+💸 SEND MONEY
 </button>
 
-<button onclick="openUpiSend()"
-style="width:180px;padding:12px;margin:5px;background:#138808;color:white;font-weight:bold;">
-📲 SEND MONEY BY UPI
+<button type="button" onclick="openWallet()"
+style="width:180px;padding:12px;margin:8px;background:green;color:white;font-weight:bold;">
+💰 MY WALLET
 </button>
 <button onclick="openAdminPanel()">ADMIN PANEL</button>
 <button type="button"
@@ -299,48 +299,128 @@ onclick="document.getElementById('yugPremiumShop').style.display='block';"
 style="width:180px;padding:12px;margin:8px;background:gold;color:black;font-weight:bold;">
 🛍️ PREMIUM SHOP
 </button>
+<!-- YUG SEND MONEY PANEL -->
+
 <div id="yugUpiSendPanel"
-style="display:none;background:white;color:black;padding:15px;margin:10px;border:2px solid green;border-radius:12px;">
+style="display:none;background:white;color:black;padding:15px;margin:10px;border:3px solid #008cff;border-radius:15px;">
 
-    <h2>📲 SEND MONEY BY UPI</h2>
+<h2>💸 YUG SEND MONEY</h2>
 
-    <button type="button"
-    onclick="document.getElementById('yugUpiSendPanel').style.display='none';">
-    ❌ CLOSE
-    </button>
+<button type="button"
+onclick="document.getElementById('yugUpiSendPanel').style.display='none';">
+❌ CLOSE
+</button>
 
-    <hr>
+<hr>
 
-    <label>खिलाड़ी का मोबाइल नंबर:</label>
+<h3>📱 1. Mobile Number से YUG Coins भेजें</h3>
 
-    <input type="tel"
-    id="upiReceiverMobile"
-    maxlength="10"
-    placeholder="10 Digit Mobile Number"
-    style="width:90%;padding:12px;margin:10px 0;">
+<p>दूसरे YUG खिलाड़ी के Wallet में Coins भेजें।</p>
 
-    <br>
+<input id="coinReceiverMobile"
+type="tel"
+maxlength="10"
+placeholder="Receiver का 10 digit Mobile Number"
+style="width:95%;padding:12px;margin:5px;">
 
-    <label>रकम (₹):</label>
+<input id="coinSendAmount"
+type="number"
+min="1"
+step="1"
+placeholder="कितने YUG Coins भेजने हैं?"
+style="width:95%;padding:12px;margin:5px;">
 
-    <input type="number"
-    id="upiSendAmount"
-    min="1"
-    max="10000"
-    placeholder="जैसे 100"
-    style="width:90%;padding:12px;margin:10px 0;">
+<button type="button"
+onclick="sendYugCoinsByMobile()"
+style="background:green;color:white;padding:12px;width:95%;margin:5px;">
+SEND YUG COINS
+</button>
 
-    <br>
+<div id="coinTransferResult"></div>
 
-    <button type="button"
-    onclick="findYugUpiReceiver()"
-    style="background:green;color:white;padding:12px;">
-    FIND PLAYER UPI
-    </button>
+<hr>
 
-    <div id="upiReceiverResult"></div>
+<h3>🏦 2. UPI से पैसे भेजें</h3>
+
+<p>Receiver का YUG में Registered Mobile Number डालें।</p>
+
+<input id="upiReceiverMobile"
+type="tel"
+maxlength="10"
+placeholder="Receiver Mobile Number"
+style="width:95%;padding:12px;margin:5px;">
+
+<input id="upiSendAmount"
+type="number"
+min="1"
+max="10000"
+step="1"
+placeholder="Amount ₹"
+style="width:95%;padding:12px;margin:5px;">
+
+<button type="button"
+onclick="findYugUpiReceiver()"
+style="background:#0879d1;color:white;padding:12px;width:95%;margin:5px;">
+FIND PLAYER & OPEN UPI
+</button>
+
+<div id="upiReceiverResult"></div>
 
 </div>
+<!-- END YUG SEND MONEY PANEL -->
+<!-- YUG WALLET PANEL -->
+
+<div id="yugWalletPanel"
+style="display:none;background:white;color:black;padding:15px;margin:10px;border:3px solid green;border-radius:15px;text-align:center;">
+
+<h2>💰 MY YUG WALLET</h2>
+
+<button type="button"
+onclick="document.getElementById('yugWalletPanel').style.display='none';">
+❌ CLOSE WALLET
+</button>
+
+<hr>
+
+<h3>Available Balance</h3>
+
+<div id="yugWalletBalance"
+style="font-size:30px;font-weight:bold;color:green;padding:15px;">
+Loading...
+</div>
+
+<button type="button"
+onclick="refreshYugWallet()"
+style="background:green;color:white;padding:12px;margin:8px;">
+🔄 REFRESH BALANCE
+</button>
+
+<hr>
+
+<h3>➕ ADD MONEY</h3>
+
+<p>अपने YUG Wallet में पैसे जोड़ें।</p>
+
+<input id="yugAddMoneyAmount"
+type="number"
+min="1"
+max="10000"
+placeholder="Amount ₹"
+style="width:90%;padding:12px;">
+
+<button type="button"
+onclick="addMoneyToYugWallet()"
+style="background:blue;color:white;padding:12px;width:95%;margin:8px;">
+ADD MONEY
+</button>
+
+<p id="yugAddMoneyStatus" style="color:#555;">
+Payment Gateway अभी जोड़ा नहीं गया है।
+</p>
+
+</div>
+
+<!-- END YUG WALLET PANEL -->
 <div id="game"></div>
 <div id="ludomenu" style="display:none;">
 <h2>YUG LUDO</h2>
@@ -2677,90 +2757,58 @@ async function openWallet() {
         return;
     }
 
-    var mobile = localStorage.getItem("yugmobile");
-    var token = localStorage.getItem("yugWalletToken");
+    document.getElementById("yugWalletPanel").style.display = "block";
 
-    if (!token || !mobile) {
-        alert("Wallet session nahi mila. Dobara Login karo.");
+    await refreshYugWallet();
+}
+
+async function refreshYugWallet() {
+    const balanceBox = document.getElementById("yugWalletBalance");
+
+    const mobile = localStorage.getItem("yugmobile");
+    const token = localStorage.getItem("yugWalletToken");
+
+    if (!mobile || !token) {
+        balanceBox.innerHTML = "Login session nahi mila";
         return;
     }
 
+    balanceBox.innerHTML = "Loading...";
+
     try {
-        var result = await callYugAccount("wallet_balance", {
+        const result = await callYugAccount("wallet_balance", {
             mobile: mobile,
             sessionToken: token
         });
 
-        var choice = confirm(
-            "YUG WALLET\n\n" +
-            "Username: " + result.username + "\n" +
-            "Mobile: " + mobile + "\n" +
-            "Balance: " + result.balance + " YUG Coins\n\n" +
-            "OK dabao Coins bhejne ke liye.\n" +
-            "Cancel dabao Wallet band karne ke liye."
-        );
-
-        if (!choice) return;
-
-        var receiverMobile = prompt("Jise Coins bhejne hain uska 10 digit mobile number likho:");
-
-        if (receiverMobile === null) return;
-
-        receiverMobile = receiverMobile.trim();
-
-        if (!/^[0-9]{10}$/.test(receiverMobile)) {
-            alert("10 digit mobile number sahi likho.");
-            return;
-        }
-
-        if (receiverMobile === mobile) {
-            alert("Khud ko Coins nahi bhej sakte.");
-            return;
-        }
-
-        var amountText = prompt("Kitne YUG Coins bhejne hain?");
-
-        if (amountText === null) return;
-
-        var amount = Number(amountText.trim());
-
-        if (!Number.isSafeInteger(amount) || amount <= 0) {
-            alert("Sahi positive Coins amount likho.");
-            return;
-        }
-
-        if (amount > Number(result.balance)) {
-            alert("Wallet mein itne Coins nahi hain.");
-            return;
-        }
-
-        if (!confirm(
-            amount + " YUG Coins\n\n" +
-            "Receiver: " + receiverMobile + "\n\n" +
-            "Kya aap transfer confirm karte hain?"
-        )) return;
-
-        var transfer = await callYugAccount("send_coins", {
-            mobile: mobile,
-            sessionToken: token,
-            receiverMobile: receiverMobile,
-            amount: amount
-        });
-
-        alert(transfer.message);
-
-        var updated = await callYugAccount("wallet_balance", {
-            mobile: mobile,
-            sessionToken: token
-        });
-
-        alert("Updated Balance: " + updated.balance + " YUG Coins");
+        balanceBox.innerHTML =
+            Number(result.balance).toLocaleString("en-IN") +
+            " YUG Coins";
 
     } catch (error) {
+        balanceBox.innerHTML = "Balance load nahi hua";
         alert("Wallet Error: " + error.message);
     }
 }
-// YUG ADMIN PANEL
+
+async function addMoneyToYugWallet() {
+    const amount = Number(
+        document.getElementById("yugAddMoneyAmount").value
+    );
+
+    const status = document.getElementById("yugAddMoneyStatus");
+
+    if (!Number.isInteger(amount) || amount < 1 || amount > 10000) {
+        alert("₹1 se ₹10,000 tak sahi amount dalo.");
+        return;
+    }
+
+    status.innerHTML =
+        "Payment Gateway abhi connect nahi hai. " +
+        "Abhi Wallet mein paise add nahi kiye ja sakte.";
+    
+    alert("Add Money ke liye Payment Gateway connect karna hoga.");
+}// YUG ADMIN PANEL
 async function openAdminPanel() {
 
     if (localStorage.getItem("yugloggedin") !== "yes") {
@@ -2817,11 +2865,9 @@ async function openAdminPanel() {
     }
 }
 </script>
-<script>
-src="https://verify.msg91.com/otp
--provider.js"
-onload="console.log('MSG91 loaded'); 
-initSendOTP(configuration);"
+<script
+src="https://verify.msg91.com/otp-provider.js"
+onload="console.log('MSG91 loaded'); initSendOTP(configuration);"
 onerror="console.error('MSG91 provider load failed');">
 </script>
 <script>
@@ -3167,27 +3213,47 @@ function openUpiSend() {
 <script>
 async function findYugUpiReceiver() {
 
-    const receiverMobile = document.getElementById("upiReceiverMobile").value.trim();
-    const amount = Number(document.getElementById("upiSendAmount").value);
+    const receiverMobile =
+        document.getElementById("upiReceiverMobile").value.trim();
+
+    const amount =
+        Number(document.getElementById("upiSendAmount").value);
 
     const mobile = localStorage.getItem("yugmobile");
     const sessionToken = localStorage.getItem("yugWalletToken");
 
-    const result = document.getElementById("upiReceiverResult");
+    const result =
+        document.getElementById("upiReceiverResult");
 
-    if (!/^[0-9]{10}$/.test(receiverMobile)) {
-        alert("Sahi mobile number dalo.");
+    if (localStorage.getItem("yugloggedin") !== "yes") {
+        alert("Pehle Login karo.");
         return;
     }
 
-    if (!Number.isInteger(amount) || amount < 1 || amount > 10000) {
-        alert("₹1 se ₹10,000 tak rakam dalo.");
+    if (!mobile || !sessionToken) {
+        alert("Login session nahi mila. Dobara Login karo.");
+        return;
+    }
+
+    if (!/^[0-9]{10}$/.test(receiverMobile)) {
+        alert("Receiver ka sahi 10 digit mobile number dalo.");
+        return;
+    }
+
+    if (receiverMobile === mobile) {
+        alert("Khud ko payment nahi bhej sakte.");
+        return;
+    }
+
+    if (!Number.isFinite(amount) || amount < 1 || amount > 10000) {
+        alert("₹1 se ₹10,000 tak amount dalo.");
         return;
     }
 
     result.innerHTML = "Player search ho raha hai...";
 
     try {
+
         const data = await callYugAccount("get_player_upi", {
             mobile: mobile,
             sessionToken: sessionToken,
@@ -3195,28 +3261,139 @@ async function findYugUpiReceiver() {
         });
 
         if (!data || !data.success || !data.upiId) {
-            throw new Error(data?.message || "UPI ID nahi mili.");
+            throw new Error(
+                data?.message || "Player ki UPI ID nahi mili."
+            );
         }
 
- const link = "upi://pay" +
-    "?pa=" + encodeURIComponent(data.upiId) +
-    "&pn=" + encodeURIComponent(data.username || "YUG Player") +
-    "&am=" + amount.toFixed(2) +
-    "&cu=INR" +
-    "&tn=" + encodeURIComponent("Personal payment") +
-    "&tr=" + encodeURIComponent("YUG" + Date.now());
-        result.innerHTML = `
-            <h3>Player Found ✅</h3>
-            <p>UPI ID: ${data.upiId}</p>
-            <p>Amount: ₹${amount}</p>
-            <button onclick="window.location.href='${link}'">
-                OPEN UPI APP
-            </button>
-        `;
+        const link = "upi://pay?" + new URLSearchParams({
+            pa: data.upiId,
+            pn: data.username || "YUG Player",
+            am: amount.toFixed(2),
+            cu: "INR",
+            tn: "YUG Payment",
+            tr: "YUG" + Date.now()
+        }).toString();
+
+        result.innerHTML = "";
+
+        const heading = document.createElement("h3");
+        heading.textContent = "Player Found ✅";
+
+        const upi = document.createElement("p");
+        upi.textContent = "UPI ID: " + data.upiId;
+
+        const payment = document.createElement("p");
+        payment.textContent = "Amount: ₹" + amount.toFixed(2);
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "OPEN UPI APP";
+        button.style.cssText =
+            "background:green;color:white;padding:12px;width:95%;";
+
+        button.onclick = function() {
+            window.location.href = link;
+        };
+
+        const note = document.createElement("p");
+        note.textContent =
+            "Payment app mein details check karke hi payment confirm karein.";
+
+        result.appendChild(heading);
+        result.appendChild(upi);
+        result.appendChild(payment);
+        result.appendChild(button);
+        result.appendChild(note);
 
     } catch (error) {
         result.innerHTML = "";
         alert("UPI Search Error: " + error.message);
+    }
+}
+</script>
+<script>
+function openSendMoney() {
+    if (localStorage.getItem("yugloggedin") !== "yes") {
+        alert("Pehle Login karo!");
+        return;
+    }
+
+    document.getElementById("yugUpiSendPanel").style.display = "block";
+}
+
+async function sendYugCoinsByMobile() {
+
+    const receiverMobile =
+        document.getElementById("coinReceiverMobile").value.trim();
+
+    const amount =
+        Number(document.getElementById("coinSendAmount").value);
+
+    const result =
+        document.getElementById("coinTransferResult");
+
+    const mobile = localStorage.getItem("yugmobile");
+    const sessionToken = localStorage.getItem("yugWalletToken");
+
+    if (localStorage.getItem("yugloggedin") !== "yes") {
+        alert("Pehle Login karo!");
+        return;
+    }
+
+    if (!mobile || !sessionToken) {
+        alert("Wallet session nahi mila. Dobara Login karo.");
+        return;
+    }
+
+    if (!/^[0-9]{10}$/.test(receiverMobile)) {
+        alert("Receiver ka sahi 10 digit mobile number dalo.");
+        return;
+    }
+
+    if (receiverMobile === mobile) {
+        alert("Khud ko Coins nahi bhej sakte.");
+        return;
+    }
+
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+        alert("Sahi YUG Coins amount dalo.");
+        return;
+    }
+
+    if (!confirm(
+        amount + " YUG Coins bhejne hain?\n\n" +
+        "Receiver: " + receiverMobile
+    )) {
+        return;
+    }
+
+    result.innerHTML = "Transfer process ho raha hai...";
+
+    try {
+        const transfer = await callYugAccount("send_coins", {
+            mobile: mobile,
+            sessionToken: sessionToken,
+            receiverMobile: receiverMobile,
+            amount: amount
+        });
+
+        result.innerHTML =
+            "<p style='color:green;font-weight:bold;'>" +
+            "✅ " + transfer.message +
+            "</p>";
+
+        document.getElementById("coinReceiverMobile").value = "";
+        document.getElementById("coinSendAmount").value = "";
+
+        alert(transfer.message);
+
+    } catch (error) {
+        result.innerHTML =
+            "<p style='color:red;'>Transfer failed: " +
+            error.message + "</p>";
+
+        alert("Coin Transfer Error: " + error.message);
     }
 }
 </script>
