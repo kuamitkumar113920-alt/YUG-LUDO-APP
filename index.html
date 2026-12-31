@@ -2779,7 +2779,16 @@ style="display:none;background:white;color:black;padding:15px;margin:10px;border
 onclick="document.getElementById('yugPremiumShop').style.display='none';">
 ❌ Close
 </button>
+<button type="button" onclick="openYugCollection()"
+style="background:gold;padding:12px;margin:10px;font-weight:bold;">
+🎒 MY COLLECTION
+</button>
 
+<div id="yugMyCollection"
+style="display:none;background:#fff8dc;padding:10px;margin:10px;border-radius:10px;">
+<h3>🎒 MY COLLECTION</h3>
+<div id="yugCollectionItems">अभी Collection नहीं खोली गई।</div>
+</div>
 <hr>
 
 <h3>🎲 Premium Dice</h3>
@@ -2852,6 +2861,53 @@ async function buyYugShopItem(itemId) {
     } catch (error) {
         console.error("Shop purchase error:", error);
         alert("Purchase nahi hua. " + error.message);
+    }
+}
+</script>
+<script>
+async function openYugCollection() {
+    const area = document.getElementById("yugCollectionItems");
+    const panel = document.getElementById("yugMyCollection");
+
+    panel.style.display = "block";
+    area.innerHTML = "Loading...";
+
+    const mobile = localStorage.getItem("yugmobile");
+    const sessionToken = localStorage.getItem("yugWalletToken");
+
+    if (localStorage.getItem("yugloggedin") !== "yes" ||
+        !mobile || !sessionToken) {
+        area.innerHTML = "Pehle dobara Login karo.";
+        return;
+    }
+
+    try {
+        const result = await callYugAccount("my_shop_collection", {
+            mobile: mobile,
+            sessionToken: sessionToken
+        });
+
+        if (!result.items || result.items.length === 0) {
+            area.innerHTML = "Abhi koi item nahi kharida.";
+            return;
+        }
+
+        const names = {
+            premium_dice: "🎲 Premium Dice",
+            board_theme: "🎨 Board Theme",
+            profile_frame: "🖼️ Profile Frame",
+            vip_membership: "👑 VIP Membership"
+        };
+
+        area.innerHTML = result.items.map(item =>
+            "<p><b>" +
+            (names[item.item_id] || item.item_id) +
+            "</b> — Purchased ✅</p>"
+        ).join("");
+
+    } catch (error) {
+        console.error(error);
+        area.innerHTML = "Collection load nahi hui: " + error.message;
     }
 }
 </script>
