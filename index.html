@@ -2640,7 +2640,63 @@ async function openWallet() {
 src="https://verify.msg91.com/otp-provider.js"
 onload="console.log('MSG91 loaded'); initSendOTP(configuration);"
 onerror="console.error('MSG91 provider load failed');">
-</script>
-</body>
+var yugCoinCheckRunning = false;
 
+async function checkReceivedCoins() {
+    if (yugCoinCheckRunning) return;
+
+    if (localStorage.getItem("yugloggedin") !== "yes") return;
+
+    var mobile = localStorage.getItem("yugmobile");
+    var token = localStorage.getItem("yugWalletToken");
+
+    if (!mobile || !token) return;
+
+    yugCoinCheckRunning = true;
+
+    try {
+        var received = await callYugAccount("received_coins", {
+            mobile: mobile,
+            sessionToken: token
+        });
+
+        var transactions = received.transactions || [];
+
+        if (transactions.length === 0) return;
+
+        var message = "YUG COINS RECEIVED!\n\n";
+
+        transactions.forEach(function(item) {
+            message += "+" + item.amount +
+                " YUG Coins\nSender: " +
+                item.sender_mobile + "\n\n";
+        });
+
+        alert(message);
+
+        var ids = transactions.map(function(item) {
+            return Number(item.id);
+        });
+
+        await callYugAccount("mark_received_read", {
+            mobile: mobile,
+            sessionToken: token,
+            ids: ids
+        });
+
+    } catch (error) {
+        console.log("Coin notification error:", error);
+    } finally {
+        yugCoinCheckRunning = false;
+    }
+}
+
+// Har 10 second mein received coins check karo
+setInterval(checkReceivedCoins, 10000);
+
+// Page khulte hi ek baar check karo
+checkReceivedCoins();
+</script>
+
+</body>
 </html>
