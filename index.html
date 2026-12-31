@@ -295,15 +295,39 @@ style="width:180px;padding:12px;margin:8px;background:gold;color:black;font-weig
 <div id="ludomenu" style="display:none;">
 <h2>YUG LUDO</h2>
 <div id="playerProfile">
+
     <h3 id="profileName">Player</h3>
-<img id="profilePhoto"
-     src=""
-     style="width:80px;height:80px;border-radius:50%;display:none;object-fit:cover;">
 
-<br>
+    <img id="profilePhoto"
+         src=""
+         style="width:80px;height:80px;border-radius:50%;display:none;object-fit:cover;">
 
-<input type="file" id="photoInput" accept="image/*">
+    <br>
+
+    <input type="file" id="photoInput" accept="image/*">
+
     <button onclick="editProfile()">EDIT PROFILE</button>
+
+    <hr>
+
+    <h3>💳 MY UPI DETAILS</h3>
+
+    <input
+        type="text"
+        id="myUpiId"
+        placeholder="अपनी UPI ID डालें (name@upi)"
+        style="padding:10px;width:90%;">
+
+    <br>
+
+    <button type="button"
+        onclick="saveMyUpi()"
+        style="background:green;color:white;padding:10px;margin:8px;">
+        SAVE UPI ID
+    </button>
+
+    <p id="upiStatus"></p>
+
 </div>
 
 <button onclick="startgame(2)">2 Players</button>
@@ -3044,6 +3068,40 @@ async function openYugCollection() {
 }
 
 applyYugShopItems();
+</script>
+<script>
+async function saveMyUpi() {
+    const upiId = document.getElementById("myUpiId").value.trim();
+
+    const mobile = localStorage.getItem("yugmobile");
+    const sessionToken = localStorage.getItem("yugWalletToken");
+
+    if (localStorage.getItem("yugloggedin") !== "yes") {
+        alert("Pehle Login karo.");
+        return;
+    }
+
+    if (!/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/.test(upiId)) {
+        alert("Sahi UPI ID dalo. Example: name@upi");
+        return;
+    }
+
+    try {
+        await callYugAccount("save_upi_id", {
+            mobile: mobile,
+            sessionToken: sessionToken,
+            upiId: upiId
+        });
+
+        document.getElementById("upiStatus").innerHTML =
+            "✅ UPI ID Successfully Saved!";
+
+        alert("UPI ID save ho gayi!");
+
+    } catch (error) {
+        alert("UPI Save Error: " + error.message);
+    }
+}
 </script>
 </body>
 </html>
