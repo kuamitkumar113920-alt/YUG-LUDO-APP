@@ -2650,6 +2650,7 @@ var yugCoinCheckRunning = false;
 
 async function checkReceivedCoins() {
     if (yugCoinCheckRunning) return;
+console.log("YUG LIVE COIN CHECK RUNNING");
 
     if (localStorage.getItem("yugloggedin") !== "yes") return;
 
