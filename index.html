@@ -672,10 +672,14 @@ async function loginYugAccount() {
                 });
             }
 
-        } catch (notificationError) {
-            console.log("Received Coins Error:", notificationError);
-            alert("Login ho gaya, lekin received coins message check nahi ho paya.");
-        }
+       } catch (notificationError) {
+    console.log("Received Coins Error:", notificationError);
+
+    alert(
+        "Received Coins Error:\n" +
+        notificationError.message
+    );
+}
 
         location.reload();
 
