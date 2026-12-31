@@ -129,7 +129,22 @@ color: black;
     font-weight: bold;
     transform: perspective(200px) rotateX(8deg) rotateY(-8deg);
 }
-    
+ /* YUG PREMIUM DICE */
+
+#dice.premium-dice {
+    background: linear-gradient(145deg, #ffd700, #ff8c00);
+    border: 3px solid #b8860b;
+    color: white;
+    box-shadow:
+        5px 5px 12px #8b6508,
+        inset 2px 2px 6px #fff4a3;
+    border-radius: 18px;
+    text-shadow: 2px 2px 3px #7a4b00;
+}
+
+#dice.premium-dice::after {
+    content: " ✨";
+}   
 .token-slot {
     width: 32px;
     height: 32px;
@@ -2865,6 +2880,27 @@ async function buyYugShopItem(itemId) {
 }
 </script>
 <script>
+function applyYugDiceStyle() {
+    const dice = document.getElementById("dice");
+
+    if (!dice) return;
+
+    if (localStorage.getItem("yugEquippedDice") === "premium_dice") {
+        dice.classList.add("premium-dice");
+    } else {
+        dice.classList.remove("premium-dice");
+    }
+}
+
+function useYugShopItem(itemId) {
+    if (itemId === "premium_dice") {
+        localStorage.setItem("yugEquippedDice", "premium_dice");
+        applyYugDiceStyle();
+        alert("🎲 Premium Dice इस्तेमाल के लिए तैयार है!");
+        openYugCollection();
+    }
+}
+
 async function openYugCollection() {
     const area = document.getElementById("yugCollectionItems");
     const panel = document.getElementById("yugMyCollection");
@@ -2899,17 +2935,31 @@ async function openYugCollection() {
             vip_membership: "👑 VIP Membership"
         };
 
-        area.innerHTML = result.items.map(item =>
-            "<p><b>" +
-            (names[item.item_id] || item.item_id) +
-            "</b> — Purchased ✅</p>"
-        ).join("");
+        area.innerHTML = result.items.map(item => {
+            const name = names[item.item_id] || item.item_id;
+
+            if (item.item_id === "premium_dice") {
+                const equipped =
+                    localStorage.getItem("yugEquippedDice") === "premium_dice";
+
+                return "<p><b>" + name +
+                    "</b> — Purchased ✅<br>" +
+                    "<button type='button' onclick=\"useYugShopItem('premium_dice')\">" +
+                    (equipped ? "EQUIPPED ✅" : "USE") +
+                    "</button></p>";
+            }
+
+            return "<p><b>" + name +
+                "</b> — Purchased ✅<br>Use feature coming soon.</p>";
+        }).join("");
 
     } catch (error) {
         console.error(error);
         area.innerHTML = "Collection load nahi hui: " + error.message;
     }
 }
+
+applyYugDiceStyle();
 </script>
 </body>
 </html>
