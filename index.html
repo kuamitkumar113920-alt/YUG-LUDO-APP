@@ -3198,11 +3198,10 @@ async function findYugUpiReceiver() {
             throw new Error(data?.message || "UPI ID nahi mili.");
         }
 
-        const link = "upi://pay?pa=" +
-            encodeURIComponent(data.upiId) +
-            "&pn=" + encodeURIComponent(data.username || "YUG Player") +
-            "&am=" + amount +
-            "&cu=INR&tn=YUG%20Payment";
+      const link = "upi://pay?pa=" +
+    encodeURIComponent(data.upiId) +
+    "&am=" + encodeURIComponent(amount.toFixed(2)) +
+    "&cu=INR";
 
         result.innerHTML = `
             <h3>Player Found ✅</h3>
