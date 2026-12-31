@@ -640,13 +640,49 @@ async function loginYugAccount() {
         );
 
         alert("Login successful!");
+
+        // CHECK RECEIVED COINS
+        try {
+            var received = await callYugAccount("received_coins", {
+                mobile: result.mobile,
+                sessionToken: result.sessionToken
+            });
+
+            var transactions = received.transactions || [];
+
+            if (transactions.length > 0) {
+                var message = "YUG COINS RECEIVED!\n\n";
+
+                transactions.forEach(function(item) {
+                    message +=
+                        "+" + item.amount + " YUG Coins\n" +
+                        "Sender: " + item.sender_mobile + "\n\n";
+                });
+
+                alert(message);
+
+                var ids = transactions.map(function(item) {
+                    return Number(item.id);
+                });
+
+                await callYugAccount("mark_received_read", {
+                    mobile: result.mobile,
+                    sessionToken: result.sessionToken,
+                    ids: ids
+                });
+            }
+
+        } catch (notificationError) {
+            console.log("Received Coins Error:", notificationError);
+            alert("Login ho gaya, lekin received coins message check nahi ho paya.");
+        }
+
         location.reload();
 
     } catch (error) {
         alert(error.message || "Login failed.");
     }
 }
-
 function sendForgotOtp() {
     yugForgotMobile = document.getElementById("forgotmobile").value.trim();
 
