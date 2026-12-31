@@ -246,6 +246,10 @@ padding:12px;">Logout</button>
 <button onclick="playgame()">Play Game</button>
 <button onclick="openWallet()">Send Money</button>
 <button onclick="openAdminPanel()">ADMIN PANEL</button>
+<button onclick="openYugShop()"
+style="width:180px;padding:12px;margin:8px;background:gold;color:black;font-weight:bold;">
+🛍️ PREMIUM SHOP
+</button>
 <div id="game"></div>
 <div id="ludomenu" style="display:none;">
 <h2>YUG LUDO</h2>
@@ -2761,6 +2765,56 @@ setInterval(checkReceivedCoins, 10000);
 // Page khulte hi ek baar check karo
 checkReceivedCoins();
 </script>
+<!-- YUG PREMIUM SHOP -->
 
+<button onclick="alert('YUG SHOP BUTTON WORKING')"
+style="width:180px;padding:12px;margin:8px;background:gold;color:black;font-weight:bold;">
+🛍️ PREMIUM SHOP
+</button>
+
+<div id="yugPremiumShop"
+style="display:none;background:white;color:black;padding:15px;margin:10px;border:3px solid gold;border-radius:15px;">
+
+<h2>🛍️ YUG PREMIUM SHOP</h2>
+
+<button onclick="closeYugShop()">❌ Close</button>
+
+<hr>
+
+<h3>🎲 Premium Dice</h3>
+<p>गेम के लिए नए Dice Designs</p>
+
+<h3>🎨 Board Themes</h3>
+<p>अपने Ludo Board को नया लुक दो।</p>
+
+<h3>🖼️ Profile Frames</h3>
+<p>अपनी Profile को शानदार बनाओ।</p>
+
+<h3>👑 VIP Membership</h3>
+<p>खास VIP सुविधाएँ।</p>
+
+<p>Coming Soon...</p>
+
+</div>
+
+<script>
+function openYugShop() {
+    var shop = document.getElementById("yugPremiumShop");
+
+    if (!shop) {
+        alert("Shop section nahi mila!");
+        return;
+    }
+
+    shop.style.display = "block";
+    shop.style.position = "relative";
+    shop.style.zIndex = "99999";
+
+    shop.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
+}
+</script>
 </body>
 </html>
