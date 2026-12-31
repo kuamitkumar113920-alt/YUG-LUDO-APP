@@ -620,33 +620,26 @@ async function loginYugAccount() {
             password: password
         });
 
+        if (!result.sessionToken) {
+            alert("Wallet session nahi mila. Login dobara karo.");
+            return;
+        }
+
         localStorage.setItem("yugname", result.username);
         localStorage.setItem("yugmobile", result.mobile);
+        localStorage.setItem("yugWalletToken", result.sessionToken);
         localStorage.setItem("yugloggedin", "yes");
-if (!result.sessionToken) {
-    alert("Wallet session nahi mila. Login dobara karo.");
-    return;
-}
+        localStorage.setItem(
+            "yugActivePhotoKey",
+            "yugphoto_" + result.mobile
+        );
 
-localStorage.setItem("yugWalletToken", result.sessionToken);
-localStorage.setItem("yugActivePhotoKey", "yugphoto_" + result.mobile);
         alert("Login successful!");
         location.reload();
 
     } catch (error) {
         alert(error.message || "Login failed.");
     }
-}
-
-function showForgotPassword() {
-    document.getElementById("loginform").style.display = "none";
-    document.getElementById("registerform").style.display = "none";
-    document.getElementById("forgotform").style.display = "block";
-
-    document.getElementById("forgototp").style.display = "none";
-    document.getElementById("newpassword").style.display = "none";
-    document.getElementById("verifyForgotBtn").style.display = "none";
-    document.getElementById("resendForgotBtn").style.display = "none";
 }
 
 function sendForgotOtp() {
@@ -2513,24 +2506,93 @@ var configuration = {
 </script>
 <script>
 async function openWallet() {
-alert("Wallet button working!");
     if (localStorage.getItem("yugloggedin") !== "yes") {
         alert("Pehle Login karo!");
         return;
     }
 
+    var mobile = localStorage.getItem("yugmobile");
     var token = localStorage.getItem("yugWalletToken");
 
-    if (!token) {
-        alert("Wallet session nahi mila. Logout karke dobara Login karo.");
+    if (!token || !mobile) {
+        alert("Wallet session nahi mila. Dobara Login karo.");
         return;
     }
 
-    alert(
-        "YUG WALLET\n\n" +
-        "Mobile: " + localStorage.getItem("yugmobile") +
-        "\n\nWallet connection agle step mein complete hoga."
-    );
+    try {
+        var result = await callYugAccount("wallet_balance", {
+            mobile: mobile,
+            sessionToken: token
+        });
+
+        var choice = confirm(
+            "YUG WALLET\n\n" +
+            "Username: " + result.username + "\n" +
+            "Mobile: " + mobile + "\n" +
+            "Balance: " + result.balance + " YUG Coins\n\n" +
+            "OK dabao Coins bhejne ke liye.\n" +
+            "Cancel dabao Wallet band karne ke liye."
+        );
+
+        if (!choice) return;
+
+        var receiverMobile = prompt("Jise Coins bhejne hain uska 10 digit mobile number likho:");
+
+        if (receiverMobile === null) return;
+
+        receiverMobile = receiverMobile.trim();
+
+        if (!/^[0-9]{10}$/.test(receiverMobile)) {
+            alert("10 digit mobile number sahi likho.");
+            return;
+        }
+
+        if (receiverMobile === mobile) {
+            alert("Khud ko Coins nahi bhej sakte.");
+            return;
+        }
+
+        var amountText = prompt("Kitne YUG Coins bhejne hain?");
+
+        if (amountText === null) return;
+
+        var amount = Number(amountText.trim());
+
+        if (!Number.isSafeInteger(amount) || amount <= 0) {
+            alert("Sahi positive Coins amount likho.");
+            return;
+        }
+
+        if (amount > Number(result.balance)) {
+            alert("Wallet mein itne Coins nahi hain.");
+            return;
+        }
+
+        if (!confirm(
+            amount + " YUG Coins\n\n" +
+            "Receiver: " + receiverMobile + "\n\n" +
+            "Kya aap transfer confirm karte hain?"
+        )) return;
+
+        var transfer = await callYugAccount("send_coins", {
+            mobile: mobile,
+            sessionToken: token,
+            receiverMobile: receiverMobile,
+            amount: amount
+        });
+
+        alert(transfer.message);
+
+        var updated = await callYugAccount("wallet_balance", {
+            mobile: mobile,
+            sessionToken: token
+        });
+
+        alert("Updated Balance: " + updated.balance + " YUG Coins");
+
+    } catch (error) {
+        alert("Wallet Error: " + error.message);
+    }
 }
 </script>
 <script
