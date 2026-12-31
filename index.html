@@ -304,7 +304,7 @@ style="width:180px;padding:12px;margin:8px;background:gold;color:black;font-weig
 <div id="yugUpiSendPanel"
 style="display:none;background:white;color:black;padding:15px;margin:10px;border:3px solid #008cff;border-radius:15px;">
 
-<h2>💸 YUG SEND MONEY</h2>
+<h2>💸 YUG PLAYER TO PLAYER PAYMENT</h2>
 
 <button type="button"
 onclick="document.getElementById('yugUpiSendPanel').style.display='none';">
@@ -313,35 +313,33 @@ onclick="document.getElementById('yugUpiSendPanel').style.display='none';">
 
 <hr>
 
-<h3>📱 1. Mobile Number से पैसे भेजें</h3>
+<h3>📱 1. मोबाइल नंबर से पैसे भेजें</h3>
 
-<p>YUG में रजिस्टर्ड खिलाड़ी का मोबाइल नंबर डालें।</p>
+<p>किसी भी व्यक्ति का 10 अंकों का मोबाइल नंबर डालें।</p>
 
 <input id="upiReceiverMobile"
-type="tel"
-maxlength="10"
-placeholder="Receiver का 10 digit Mobile Number"
+type="tel" maxlength="10"
+placeholder="10 Digit Mobile Number"
 style="width:95%;padding:12px;margin:5px;">
 
 <input id="upiSendAmount"
-type="number"
-min="1"
-max="10000"
-step="1"
-placeholder="Amount ₹"
+type="number" min="1" max="10000" step="1"
+placeholder="Amount ₹1 से ₹10000"
 style="width:95%;padding:12px;margin:5px;">
 
 <button type="button"
 onclick="findYugUpiReceiver()"
 style="background:green;color:white;padding:12px;width:95%;">
-SEARCH PLAYER & OPEN UPI
+MOBILE NUMBER PAYMENT
 </button>
 
 <div id="upiReceiverResult"></div>
 
 <hr>
 
-<h3>🏦 2. Direct UPI ID से पैसे भेजें</h3>
+<h3>🏦 2. UPI ID से पैसे भेजें</h3>
+
+<p>YUG खिलाड़ी की UPI ID डालें।</p>
 
 <input id="directReceiverUpi"
 type="text"
@@ -349,25 +347,27 @@ placeholder="Receiver UPI ID जैसे name@upi"
 style="width:95%;padding:12px;margin:5px;">
 
 <input id="directUpiAmount"
-type="number"
-min="1"
-max="10000"
-step="1"
-placeholder="Amount ₹"
+type="number" min="1" max="10000" step="1"
+placeholder="Amount ₹1 से ₹10000"
 style="width:95%;padding:12px;margin:5px;">
 
 <button type="button"
 onclick="sendDirectUpiPayment()"
 style="background:#0879d1;color:white;padding:12px;width:95%;">
-OPEN UPI PAYMENT
+UPI ID PAYMENT
 </button>
 
 <div id="directUpiResult"></div>
 
+<hr>
+
+<p style="color:red;font-weight:bold;">
+भुगतान से पहले UPI ऐप में प्राप्तकर्ता का बैंक द्वारा दिखाया गया नाम जाँचें। UPI PIN केवल अपने UPI ऐप में डालें।
+</p>
+
 </div>
 
-<!-- END YUG SEND MONEY PANEL --><!-- YUG WALLET PANEL -->
-
+<!-- END YUG SEND MONEY PANEL -->
 <div id="yugWalletPanel"
 style="display:none;background:white;color:black;padding:15px;margin:10px;border:3px solid green;border-radius:15px;text-align:center;">
 
@@ -3217,13 +3217,71 @@ async function findYugUpiReceiver() {
     const amount =
         Number(document.getElementById("upiSendAmount").value);
 
-    const mobile = localStorage.getItem("yugmobile");
-    const sessionToken = localStorage.getItem("yugWalletToken");
-
     const result =
         document.getElementById("upiReceiverResult");
 
     result.innerHTML = "";
+
+    if (localStorage.getItem("yugloggedin") !== "yes") {
+        alert("Pehle Login karo.");
+        return;
+    }
+
+    if (!/^[0-9]{10}$/.test(receiverMobile)) {
+        alert("Sahi 10 digit mobile number dalo.");
+        return;
+    }
+
+    if (!Number.isFinite(amount) || amount < 1 || amount > 10000) {
+        alert("₹1 se ₹10000 tak amount dalo.");
+        return;
+    }
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Mobile Number Payment";
+
+    const number = document.createElement("p");
+    number.textContent = "Receiver Mobile: " + receiverMobile;
+
+    const amountText = document.createElement("p");
+    amountText.textContent = "Amount: ₹" + amount.toFixed(2);
+
+    const copyButton = document.createElement("button");
+    copyButton.type = "button";
+    copyButton.textContent = "COPY MOBILE NUMBER";
+    copyButton.style.cssText =
+        "background:#0879d1;color:white;padding:12px;width:95%;";
+
+    copyButton.onclick = async function() {
+        try {
+            await navigator.clipboard.writeText(receiverMobile);
+            alert("Mobile number copy ho gaya.");
+        } catch (error) {
+            alert("Mobile number copy nahi hua. Number manually copy karein.");
+        }
+    };
+
+    const instructions = document.createElement("p");
+    instructions.textContent =
+        "UPI app kholen, Pay Anyone ya UPI Number mein mobile number paste karein. Receiver ka bank verified naam check karein aur ₹" +
+        amount.toFixed(2) + " bhejein.";
+
+    result.appendChild(heading);
+    result.appendChild(number);
+    result.appendChild(amountText);
+    result.appendChild(copyButton);
+    result.appendChild(instructions);
+}
+async function sendDirectUpiPayment() {
+
+    const upiId = document.getElementById("directReceiverUpi").value.trim();
+    const amount = Number(document.getElementById("directUpiAmount").value);
+    const result = document.getElementById("directUpiResult");
+
+    result.innerHTML = "";
+
+    const mobile = localStorage.getItem("yugmobile");
+    const sessionToken = localStorage.getItem("yugWalletToken");
 
     if (localStorage.getItem("yugloggedin") !== "yes") {
         alert("Pehle Login karo.");
@@ -3235,127 +3293,6 @@ async function findYugUpiReceiver() {
         return;
     }
 
-    if (!/^[0-9]{10}$/.test(receiverMobile)) {
-        alert("Receiver ka sahi 10 digit mobile number dalo.");
-        return;
-    }
-
-    if (receiverMobile === mobile) {
-        alert("Khud ko payment nahi bhej sakte.");
-        return;
-    }
-
-    if (!Number.isFinite(amount) || amount < 1 || amount > 10000) {
-        alert("₹1 se ₹10,000 tak amount dalo.");
-        return;
-    }
-
-    result.textContent = "Player search ho raha hai...";
-
-    try {
-
-        const data = await callYugAccount("get_player_upi", {
-            mobile: mobile,
-            sessionToken: sessionToken,
-            receiverMobile: receiverMobile
-        });
-
-     if (!data || !data.success || !data.upiId) {
-
-    result.innerHTML = "";
-
-    const msg = document.createElement("p");
-    msg.textContent =
-        "YUG UPI ID nahi mili. Ab UPI app mein mobile number se payment kar sakte hain.";
-
-    const number = document.createElement("p");
-    number.textContent = "Receiver Mobile: " + receiverMobile;
-
-    const copyButton = document.createElement("button");
-    copyButton.type = "button";
-    copyButton.textContent = "COPY MOBILE NUMBER";
-
-    copyButton.onclick = async function() {
-        try {
-            await navigator.clipboard.writeText(receiverMobile);
-            alert("Mobile number copy ho gaya.");
-        } catch (e) {
-            alert("Mobile number manually copy karein: " + receiverMobile);
-        }
-    };
-
-    const instruction = document.createElement("p");
-    instruction.textContent =
-        "Ab Google Pay, PhonePe ya BHIM kholen. Pay Anyone mein mobile number paste karein. Bank se dikhaya gaya asli naam check karke hi payment karein.";
-
-    result.appendChild(msg);
-    result.appendChild(number);
-    result.appendChild(copyButton);
-    result.appendChild(instruction);
-
-    return;
-}
-
-        const link = "upi://pay?" + new URLSearchParams({
-            pa: data.upiId,
-            pn: "YUG Player",
-            am: amount.toFixed(2),
-            cu: "INR",
-            tn: "YUG Payment",
-            tr: "YUG" + Date.now()
-        }).toString();
-
-        result.innerHTML = "";
-
-        const heading = document.createElement("h3");
-        heading.textContent = "YUG Player Found ✅";
-
-        const name = document.createElement("p");
-        name.textContent =
-            "YUG Profile Name: " + (data.username || "Name not available");
-
-        const upi = document.createElement("p");
-        upi.textContent = "UPI ID: " + data.upiId;
-
-        const payment = document.createElement("p");
-        payment.textContent = "Payment Amount: ₹" + amount.toFixed(2);
-
-        const warning = document.createElement("p");
-        warning.textContent =
-            "ध्यान दें: YUG Profile Name बैंक से verified नहीं है। UPI ऐप में असली प्राप्तकर्ता का नाम जाँचें।";
-
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = "OPEN UPI APP";
-        button.style.cssText =
-            "background:green;color:white;padding:12px;width:95%;";
-
-        button.onclick = function() {
-            window.location.href = link;
-        };
-
-        result.appendChild(heading);
-        result.appendChild(name);
-        result.appendChild(upi);
-        result.appendChild(payment);
-        result.appendChild(warning);
-        result.appendChild(button);
-
-    } catch (error) {
-
-        result.innerHTML = "";
-        alert("UPI Search Error: " + error.message);
-
-    }
-}
-function sendDirectUpiPayment() {
-
-    const upiId = document.getElementById("directReceiverUpi").value.trim();
-    const amount = Number(document.getElementById("directUpiAmount").value);
-    const result = document.getElementById("directUpiResult");
-
-    result.innerHTML = "";
-
     if (!/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/.test(upiId)) {
         alert("Sahi UPI ID dalo. Example: name@upi");
         return;
@@ -3366,32 +3303,15 @@ function sendDirectUpiPayment() {
         return;
     }
 
-    const paymentLink = "upi://pay?" + new URLSearchParams({
-        pa: upiId,
-        pn: "YUG Receiver",
-        am: amount.toFixed(2),
-        cu: "INR",
-        tn: "YUG Payment"
-    }).toString();
+    result.textContent = "YUG player ki UPI ID verify ho rahi hai...";
 
-    const message = document.createElement("p");
-    message.textContent = "UPI app mein receiver ka asli naam check karke hi payment karo.";
-    result.appendChild(message);
+    try {
 
-    const payButton = document.createElement("button");
-    payButton.type = "button";
-    payButton.textContent = "PAY ₹" + amount.toFixed(2) + " USING UPI";
-    payButton.style.background = "green";
-    payButton.style.color = "white";
-    payButton.style.padding = "12px";
-    payButton.style.width = "95%";
-
-    payButton.onclick = function () {
-        window.location.href = paymentLink;
-    };
-
-    result.appendChild(payButton);
-}
+        const data = await callYugAccount("get_player_by_upi", {
+            mobile: mobile,
+            sessionToken: sessionToken,
+            receiverUpiId: upiId
+        });
 </script>
 <script>
 function openSendMoney() {
