@@ -2767,7 +2767,7 @@ checkReceivedCoins();
 </script>
 <!-- YUG PREMIUM SHOP -->
 
-<button onclick="alert('YUG SHOP BUTTON WORKING')"
+<button onclick="openYugShop()"
 style="width:180px;padding:12px;margin:8px;background:gold;color:black;font-weight:bold;">
 🛍️ PREMIUM SHOP
 </button>
@@ -2800,21 +2800,14 @@ style="display:none;background:white;color:black;padding:15px;margin:10px;border
 <script>
 window.openYugShop = function() {
     var shop = document.getElementById("yugPremiumShop");
-
     if (shop) {
         shop.style.display = "block";
-        shop.scrollIntoView({
-            behavior: "smooth",
-            block: "center"
-        });
-    } else {
-        alert("Shop section nahi mila!");
+        shop.scrollIntoView({behavior:"smooth"});
     }
 };
 
 window.closeYugShop = function() {
     var shop = document.getElementById("yugPremiumShop");
-
     if (shop) {
         shop.style.display = "none";
     }
