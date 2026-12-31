@@ -2798,23 +2798,27 @@ style="display:none;background:white;color:black;padding:15px;margin:10px;border
 </div>
 
 <script>
-function openYugShop() {
+window.openYugShop = function() {
     var shop = document.getElementById("yugPremiumShop");
 
-    if (!shop) {
+    if (shop) {
+        shop.style.display = "block";
+        shop.scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+        });
+    } else {
         alert("Shop section nahi mila!");
-        return;
     }
+};
 
-    shop.style.display = "block";
-    shop.style.position = "relative";
-    shop.style.zIndex = "99999";
+window.closeYugShop = function() {
+    var shop = document.getElementById("yugPremiumShop");
 
-    shop.scrollIntoView({
-        behavior: "smooth",
-        block: "center"
-    });
-}
+    if (shop) {
+        shop.style.display = "none";
+    }
+};
 </script>
 </body>
 </html>
