@@ -639,7 +639,7 @@ localStorage.setItem("yugWalletToken", loginResult.sessionToken);
                 localStorage.setItem("yugname", name);
                 localStorage.setItem("yugmobile", mobile);
                 localStorage.setItem("yugloggedin", "yes");
-
+                applyYugShopItems();
                 yugPendingPassword = "";
                 alert("Registration successful!");
                 location.reload();
@@ -680,6 +680,7 @@ async function loginYugAccount() {
         localStorage.setItem("yugmobile", result.mobile);
         localStorage.setItem("yugWalletToken", result.sessionToken);
         localStorage.setItem("yugloggedin", "yes");
+         applyYugShopItems();
         localStorage.setItem(
             "yugActivePhotoKey",
             "yugphoto_" + result.mobile
