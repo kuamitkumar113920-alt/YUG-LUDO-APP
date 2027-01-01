@@ -500,7 +500,10 @@ style="float:right;font-size:22px;font-weight:bold;">
     <p id="upiStatus"></p>
 
 </div>
-
+<button onclick="closeLudoOptions()"
+style="float:right;font-size:22px;font-weight:bold;">
+×
+</button>
 <button onclick="startgame(2)">2 Players</button>
 
 <button onclick="startgame(4)">4 Players</button>
@@ -704,6 +707,10 @@ function closeLoginForm() {
 function closeProfile() {
     document.getElementById("playerProfile").style.display = "none";
     document.getElementById("ludomenu").style.display = "block";
+}
+function closeLudoOptions() {
+    document.getElementById("ludomenu").style.display = "none";
+    document.getElementById("playerProfile").style.display = "block";
 }
 function showForgotPassword() {
     document.getElementById("loginform").style.display = "none";
