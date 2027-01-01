@@ -462,6 +462,10 @@ style="background:#333;color:white;padding:12px 25px;border:0;border-radius:8px;
 <div id="ludomenu" style="display:none;">
 <h2>YUG LUDO</h2>
 <div id="playerProfile">
+<button onclick="closeProfile()"
+style="float:right;font-size:22px;font-weight:bold;">
+×
+</button>
 
     <h3 id="profileName">Player</h3>
 
@@ -695,6 +699,10 @@ function backToMenu() {
 
 function closeLoginForm() {
     document.getElementById("loginform").style.display = "none";
+    document.getElementById("ludomenu").style.display = "block";
+}
+function closeProfile() {
+    document.getElementById("playerProfile").style.display = "none";
     document.getElementById("ludomenu").style.display = "block";
 }
 function showForgotPassword() {
