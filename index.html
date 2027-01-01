@@ -602,10 +602,7 @@ style="display:none; margin:10px;">
     </button>
 
 </div>
-function closeRegisterForm() {
-    document.getElementById("registerform").style.display = "none";
-    document.getElementById("ludomenu").style.display = "block";
-}
+
 
 <div id="loginform" style="display:none;">
 
@@ -638,16 +635,6 @@ function closeRegisterForm() {
     </button>
 
 </div>
-function backToMenu() {
-    document.getElementById("ludoboard").style.display = "none";
-    document.getElementById("ludomenu").style.display = "block";
-    document.getElementById("backToMenuBtn").style.display = "none";
-    stopBackgroundMusic();
-}
-function closeLoginForm() {
-    document.getElementById("loginform").style.display = "none";
-    document.getElementById("ludomenu").style.display = "block";
-}
 
 <div id="forgotform" style="display:none;">
 
@@ -691,6 +678,25 @@ style="display:none;">
 
 </div>
 <script>
+function closeRegisterForm() {
+    document.getElementById("registerform").style.display = "none";
+    document.getElementById("ludomenu").style.display = "block";
+}
+
+function backToMenu() {
+    document.getElementById("ludoboard").style.display = "none";
+    document.getElementById("ludomenu").style.display = "block";
+    document.getElementById("backToMenuBtn").style.display = "none";
+
+    if (typeof stopBackgroundMusic === "function") {
+        stopBackgroundMusic();
+    }
+}
+
+function closeLoginForm() {
+    document.getElementById("loginform").style.display = "none";
+    document.getElementById("ludomenu").style.display = "block";
+}
 function showForgotPassword() {
     document.getElementById("loginform").style.display = "none";
     document.getElementById("registerform").style.display = "none";
