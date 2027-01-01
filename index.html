@@ -2819,6 +2819,66 @@ function toggleYugWalletBalance() {
         button.textContent = "👁️ SHOW WALLET BALANCE";
     }
 }
+async function loadYugWalletHistory() {
+
+    const historyBox =
+        document.getElementById("yugWalletHistory");
+
+    const mobile = localStorage.getItem("yugmobile");
+    const sessionToken = localStorage.getItem("yugWalletToken");
+
+    if (!historyBox) return;
+
+    if (
+        localStorage.getItem("yugloggedin") !== "yes" ||
+        !mobile ||
+        !sessionToken
+    ) {
+        historyBox.textContent = "Pehle Login karo.";
+        return;
+    }
+
+    historyBox.textContent = "Loading Transaction History...";
+
+    try {
+
+        const result = await callYugAccount("wallet_history", {
+            mobile: mobile,
+            sessionToken: sessionToken
+        });
+
+        const transactions = result.transactions || [];
+
+        if (transactions.length === 0) {
+            historyBox.textContent = "Abhi koi transaction nahi hai.";
+            return;
+        }
+
+        historyBox.innerHTML = transactions.map(function (item) {
+
+            const sent = item.sender_mobile === mobile;
+            const date = new Date(item.created_at).toLocaleString("en-IN");
+
+            return `
+                <div style="background:white;padding:12px;margin:8px 0;border-radius:8px;border:1px solid #ddd;">
+                    <b style="color:${sent ? 'red' : 'green'};">
+                        ${sent ? '📤 Coins Sent' : '📥 Coins Received'}
+                    </b>
+                    <p>Amount: ${Number(item.amount).toLocaleString("en-IN")} YUG Coins</p>
+                    <p>${sent ? 'To: ' + item.receiver_mobile : 'From: ' + item.sender_mobile}</p>
+                    <small>${date}</small>
+                </div>
+            `;
+
+        }).join("");
+
+    } catch (error) {
+
+        console.error("History Error:", error);
+        historyBox.textContent = "History load nahi hui: " + error.message;
+
+    }
+}
 async function refreshYugWallet() {
 
     const balanceBox = document.getElementById("yugWalletBalance");
