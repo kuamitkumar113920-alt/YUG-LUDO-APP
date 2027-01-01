@@ -371,38 +371,66 @@ UPI ID PAYMENT
 
 <hr>
 
-<h3>➕ ADD MONEY</h3>
+<button type="button"
+onclick="document.getElementById('yugCoinSendPanel').style.display='block';"
+style="background:green;color:white;padding:12px;width:95%;margin:8px;">
+💸 SEND YUG COINS
+</button>
 
-<p>अपने YUG Wallet में पैसे जोड़ें।</p>
+<div id="yugCoinSendPanel"
+style="display:none;background:white;color:black;padding:15px;margin:10px;border:2px solid green;border-radius:12px;">
 
-<input id="yugAddMoneyAmount"
-type="number"
-min="1"
-max="10000"
-placeholder="Amount ₹"
-style="width:90%;padding:12px;">
-<h3>🪙 MY YUG WALLET BALANCE</h3>
+<h3>💸 SEND YUG COINS</h3>
 
-<div id="yugWalletBalance"
-style="
-background:white;
-color:black;
-padding:15px;
-margin:10px;
-border-radius:12px;
-font-size:18px;
-font-weight:bold;
-text-align:center;
-">
-Loading Wallet...
+<input id="coinReceiverMobile" type="tel" maxlength="10"
+placeholder="Receiver Mobile Number"
+style="width:95%;padding:12px;margin:5px;">
+
+<input id="coinSendAmount" type="number" min="1" step="1"
+placeholder="YUG Coins Amount"
+style="width:95%;padding:12px;margin:5px;">
+
+<button type="button" onclick="sendYugCoinsByMobile()"
+style="background:green;color:white;padding:12px;width:95%;">
+SEND COINS
+</button>
+
+<p id="coinTransferResult"></p>
+
+<button type="button"
+onclick="document.getElementById('yugCoinSendPanel').style.display='none';">
+CLOSE
+</button>
 </div>
 
 <hr>
-<button type="button"
-onclick="addMoneyToYugWallet()"
+
+<h3>➕ ADD MONEY</h3>
+<p>अपने YUG Wallet में पैसे जोड़ें।</p>
+
+<input id="yugAddMoneyAmount" type="number" min="1" max="10000"
+placeholder="Amount ₹" style="width:90%;padding:12px;">
+
+<button type="button" onclick="addMoneyToYugWallet()"
 style="background:blue;color:white;padding:12px;width:95%;margin:8px;">
 ADD MONEY
 </button>
+
+<hr>
+
+<button type="button" id="yugWalletBalanceToggle"
+onclick="toggleYugWalletBalance()"
+style="background:#333;color:white;padding:12px;width:95%;margin:8px;">
+👁️ SHOW WALLET BALANCE
+</button>
+
+<div id="yugWalletBalanceBox" style="display:none;">
+<div id="yugWalletBalance"
+style="background:white;color:black;padding:15px;margin:10px;border-radius:12px;text-align:center;font-weight:bold;">
+Loading Wallet...
+</div>
+</div>
+
 <hr>
 
 <h3>📜 YUG WALLET TRANSACTION HISTORY</h3>
@@ -2775,6 +2803,21 @@ document.getElementById("ludoboard").style.display = "none";
 function closeYugWallet() {
     document.getElementById("yugWalletPanel").style.display = "none";
     document.getElementById("ludomenu").style.display = "block";
+}
+function toggleYugWalletBalance() {
+    const box = document.getElementById("yugWalletBalanceBox");
+    const button = document.getElementById("yugWalletBalanceToggle");
+
+    if (!box || !button) return;
+
+    if (box.style.display === "none") {
+        box.style.display = "block";
+        button.textContent = "🙈 HIDE WALLET BALANCE";
+        refreshYugWallet();
+    } else {
+        box.style.display = "none";
+        button.textContent = "👁️ SHOW WALLET BALANCE";
+    }
 }
 async function refreshYugWallet() {
 
