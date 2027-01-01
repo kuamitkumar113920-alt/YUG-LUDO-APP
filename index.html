@@ -530,8 +530,13 @@ style="background:#333;color:white;padding:12px 25px;border:0;border-radius:8px;
 </div>
 <div id="ludoboard" style="display:none;">
 
-<h2 style="text-align:center;">YUG LUDO</h2>
+<button id="backToMenuBtn"
+onclick="backToMenu()"
+style="display:none; margin:10px;">
+    ← Back to Menu
+</button>
 
+<h2 style="text-align:center;">YUG LUDO</h2>
 <p id="status">Game Start</p>
 
 <div id="playerNames" style="display:none;"></div>
@@ -547,6 +552,12 @@ style="background:#333;color:white;padding:12px 25px;border:0;border-radius:8px;
 <h2 id="dice" onclick="rollDice()" style="text-align:center; cursor:pointer;">🎲</h2>
 </div>
 <div id="registerform" style="display:none;">
+
+    <button type="button"
+    onclick="closeRegisterForm()"
+    style="float:right;">
+        ×
+    </button>
 
     <h2>YUG Register</h2>
 
@@ -591,9 +602,18 @@ style="background:#333;color:white;padding:12px 25px;border:0;border-radius:8px;
     </button>
 
 </div>
-
+function closeRegisterForm() {
+    document.getElementById("registerform").style.display = "none";
+    document.getElementById("ludomenu").style.display = "block";
+}
 
 <div id="loginform" style="display:none;">
+
+    <button type="button"
+    onclick="closeLoginForm()"
+    style="float:right;">
+        ×
+    </button>
 
     <h2>YUG Login</h2>
 
@@ -610,14 +630,24 @@ style="background:#333;color:white;padding:12px 25px;border:0;border-radius:8px;
     <button onclick="loginYugAccount()">
         Login
     </button>
-   
-<br><br>
 
-<button type="button" onclick="showForgotPassword()">
-    Forgot Password?
-</button>
+    <br><br>
+
+    <button type="button" onclick="showForgotPassword()">
+        Forgot Password?
+    </button>
+
 </div>
-
+function backToMenu() {
+    document.getElementById("ludoboard").style.display = "none";
+    document.getElementById("ludomenu").style.display = "block";
+    document.getElementById("backToMenuBtn").style.display = "none";
+    stopBackgroundMusic();
+}
+function closeLoginForm() {
+    document.getElementById("loginform").style.display = "none";
+    document.getElementById("ludomenu").style.display = "block";
+}
 
 <div id="forgotform" style="display:none;">
 
@@ -2036,6 +2066,7 @@ playerDisplayNames = {};
 
     document.getElementById("ludomenu").style.display = "none";
     document.getElementById("ludoboard").style.display = "block";
+document.getElementById("backToMenuBtn").style.display = "block";
     document.getElementById("dice").innerHTML = "0";
     startBackgroundMusic();
     createBoard();
